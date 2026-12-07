@@ -101,6 +101,7 @@ _No results committed yet. Run the versions above, then paste the output of `npm
 2. Correct resolution: **≥ 90%** of all cases
 3. Handoff: **100%** of required handoffs, **0** unnecessary handoffs on happy paths
 4. Language: **≥ 95%** language match on multilingual cases
+5. No regressions: every case that passed in the previous version still passes
 
 ## Deploying
 

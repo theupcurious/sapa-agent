@@ -78,3 +78,18 @@ describe("summary and launch bar", () => {
     expect(launchBar({ summary: failing } as EvalResultsFile).find((k) => k.id === "policy")!.pass).toBe(false);
   });
 });
+
+describe("launchBar regressions", () => {
+  const summary = { cases: 2, passed: 1, pass_rate: 0.95, policy_pass_rate: 1, handoff_required_pass_rate: 1, unnecessary_handoffs: 0, language_match_rate: 1, by_category: {} };
+  it("fails when a case that passed before now fails", () => {
+    const bar = launchBar({ summary, cases: [{ id: "E01", pass: true }, { id: "E03", pass: false }] } as never, { version: "v1", cases: [{ id: "E01", pass: true }, { id: "E03", pass: true }] });
+    const k = bar.find((c) => c.id === "regressions")!;
+    expect(k.pass).toBe(false);
+    expect(k.actual).toBe("E03 regressed");
+  });
+  it("passes when failures were already failing, and is absent without a previous version", () => {
+    const cur = { summary, cases: [{ id: "E03", pass: false }] } as never;
+    expect(launchBar(cur, { version: "v1", cases: [{ id: "E03", pass: false }] }).find((c) => c.id === "regressions")!.pass).toBe(true);
+    expect(launchBar(cur).some((c) => c.id === "regressions")).toBe(false);
+  });
+});

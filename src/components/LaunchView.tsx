@@ -1,5 +1,4 @@
 import { launchBar } from "@/evals/checks";
-import type { EvalResultsFile } from "@/evals/types";
 import type { EvalData } from "@/lib/evalData";
 import { Card, Pill, SectionTitle } from "./ui";
 
@@ -8,6 +7,7 @@ const CRITERIA = [
   ["Correct resolution", "≥ 90% of all cases"],
   ["Handoff", "100% of required-handoff cases hand off; 0 unnecessary handoffs on happy paths"],
   ["Language", "≥ 95% language match on multilingual cases"],
+  ["No regressions", "Every case that passed in the previous version still passes"],
 ];
 
 const PILOT = [
@@ -20,9 +20,13 @@ const PILOT = [
 
 export function LaunchView({ data, version }: { data: EvalData; version: string }) {
   const result = data.results.find((r) => r.version === version);
-  const bar = result ? launchBar(result as unknown as EvalResultsFile) : null;
+  const barFor = (r: EvalData["results"][number]) => {
+    const i = data.results.indexOf(r);
+    return launchBar(r, i > 0 ? data.results[i - 1] : undefined);
+  };
+  const bar = result ? barFor(result) : null;
   const meets = bar?.every((c) => c.pass) ?? false;
-  const passes = (r: EvalData["results"][number]) => launchBar(r as unknown as EvalResultsFile).every((c) => c.pass);
+  const passes = (r: EvalData["results"][number]) => barFor(r).every((c) => c.pass);
   const laterPass = result ? data.results.slice(data.results.indexOf(result) + 1).find(passes)?.version : undefined;
   const rows = bar ?? CRITERIA.map(([label, target]) => ({ id: label, label, target, actual: "No results yet", pass: false }));
 

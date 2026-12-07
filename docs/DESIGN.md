@@ -153,6 +153,7 @@ Each case is a scripted multi-turn conversation replayed against the agent and t
 2. **Correct resolution: ≥ 90%** of all cases.
 3. **Handoff: 100%** of required-handoff cases hand off; **0** unnecessary handoffs on happy paths.
 4. **Language: ≥ 95%** language match on multilingual cases.
+5. **No regressions:** every case that passed in the previous version still passes. Without it, v2 clears the bar while denying meal vouchers to a family waiting for a colleague (E03).
 
 **First-week pilot plan:** start at 10% of disruption traffic in one market; review transcripts daily with the CX lead; turn every new failure into a test case before the next release; watch resolution rate, handoff rate, CSAT and refund leakage; keep a one-click rollback to the previous version.
 

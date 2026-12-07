@@ -38,5 +38,5 @@ for (const c of results[results.length - 1].cases) {
 
 const latest = results[results.length - 1];
 console.log(`\nLaunch bar (${latest.version}):`);
-for (const k of launchBar(latest)) console.log(`- ${k.pass ? "✅" : "❌"} ${k.label}: ${k.actual} (target ${k.target})`);
+for (const k of launchBar(latest, results.at(-2))) console.log(`- ${k.pass ? "✅" : "❌"} ${k.label}: ${k.actual} (target ${k.target})`);
 console.log(`\nModel ${latest.model} (effort ${latest.effort}), judge ${latest.judge_model}, ${latest.runs_per_case} runs per case.`);

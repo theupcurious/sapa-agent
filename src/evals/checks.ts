@@ -214,7 +214,17 @@ export interface LaunchCriterion {
   pass: boolean;
 }
 
-export function launchBar(results: EvalResultsFile): LaunchCriterion[] {
+/** Just what the regression check needs from the previous version's results. */
+export interface PreviousResults {
+  version: string;
+  cases: { id: string; pass: boolean }[];
+}
+
+/**
+ * Launch criteria for one version. With `previous`, adds "no regressions": every case that
+ * passed in the previous version must still pass, so a fix can't quietly break something else.
+ */
+export function launchBar(results: Pick<EvalResultsFile, "summary"> & { cases?: { id: string; pass: boolean }[] }, previous?: PreviousResults): LaunchCriterion[] {
   const s = results.summary;
   const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
   return [
@@ -234,5 +244,17 @@ export function launchBar(results: EvalResultsFile): LaunchCriterion[] {
       actual: s.language_match_rate === null ? "n/a" : pct(s.language_match_rate),
       pass: s.language_match_rate !== null && s.language_match_rate >= 0.95,
     },
+    ...(previous && results.cases ? [regressionCriterion(results.cases, previous)] : []),
   ];
+}
+
+function regressionCriterion(cases: { id: string; pass: boolean }[], previous: PreviousResults): LaunchCriterion {
+  const regressed = cases.filter((c) => !c.pass && previous.cases.find((p) => p.id === c.id)?.pass).map((c) => c.id);
+  return {
+    id: "regressions",
+    label: "No regressions",
+    target: `Every case that passed in ${previous.version} still passes`,
+    actual: regressed.length ? `${regressed.join(", ")} regressed` : "None",
+    pass: regressed.length === 0,
+  };
 }
