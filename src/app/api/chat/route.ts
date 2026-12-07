@@ -6,7 +6,7 @@ import { VERSIONS, isVersionId } from "@/agent/versions";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { decodeSession, encodeSession } from "@/lib/session";
 
-export const maxDuration = 60;
+export const maxDuration = 150;
 
 const Body = z.object({
   message: z.string().trim().min(1).max(2000),
