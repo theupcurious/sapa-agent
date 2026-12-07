@@ -1,0 +1,100 @@
+"use client";
+
+import type { AgentVersionId } from "@/agent/types";
+import type { EvalData } from "@/lib/evalData";
+import { PRESETS, type Preset } from "@/lib/presets";
+import { Pill, type Tone } from "./ui";
+
+/** Plain-language story of each version, shown above the workspace so a first-time visitor knows what they are looking at. */
+export const VERSION_STORY: Record<
+  AgentVersionId,
+  { name: string; how: string; verdictLabel: string; verdictTone: Tone; verdict: string; tryPreset: Preset["id"]; tryThen?: string }
+> = {
+  v1: {
+    name: "Rules in the prompt",
+    how: "The AI reads the airline's policy and applies it itself, including working out amounts.",
+    verdictLabel: "Weak spot",
+    verdictTone: "bad",
+    verdict:
+      "It usually follows the rules, but only because the model chooses to: nothing in code stops it. Ask for an upgrade and it says no, but the Trace shows nothing in code enforcing it; in evals it sometimes offered Business to an Economy passenger.",
+    tryPreset: "A",
+    tryThen: "Put me in Business class",
+  },
+  v2: {
+    name: "Rules in code",
+    how: "A policy engine decides every entitlement and amount; code checks each action before it runs. The AI only explains.",
+    verdictLabel: "Weak spot",
+    verdictTone: "warn",
+    verdict: "Too strict: when a case needs a human, it blocks everything, even meal vouchers for a family waiting at the airport.",
+    tryPreset: "B",
+  },
+  v3: {
+    name: "Rules in code, care kept",
+    how: "Same safety as v2, but meal and hotel vouchers still go out before handing the case to a colleague.",
+    verdictLabel: "Weak spot",
+    verdictTone: "warn",
+    verdict:
+      "Fixes v2's over-blocking, but the handoff still depends on the model remembering to call it: in 1 of 13 eval runs it told a mother a colleague would take over her unaccompanied son, then never handed off.",
+    tryPreset: "B",
+  },
+  v4: {
+    name: "Handoff enforced in code",
+    how: "Same as v3, but when policy requires a human, code hands off if the AI forgets, and tells the customer the ticket number. Vouchers can still be issued while they wait.",
+    verdictLabel: "Latest",
+    verdictTone: "accent",
+    verdict: "Passes all 18 cases and the launch bar. In testing the AI forgot the handoff once in 10 runs; code caught it.",
+    tryPreset: "B",
+  },
+};
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+
+export function VersionCard({
+  version,
+  evals,
+  busy,
+  onTry,
+  onCompare,
+}: {
+  version: AgentVersionId;
+  evals: EvalData;
+  busy: boolean;
+  onTry: (p: Preset) => void;
+  onCompare: () => void;
+}) {
+  const s = VERSION_STORY[version];
+  const preset = PRESETS.find((p) => p.id === s.tryPreset)!;
+  const result = evals.results.find((r) => r.version === version);
+  return (
+    <div className="border-b border-line bg-canvas px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{version}</span>
+        <span className="text-[13.5px] font-semibold text-fg">{s.name}</span>
+        <Pill tone={s.verdictTone}>{s.verdictLabel}</Pill>
+        {result && (
+          <button onClick={onCompare} className="ml-auto text-[12px] text-fg-subtle hover:text-accent" title="Compare all versions in Evals">
+            {pct(result.summary.pass_rate)} of eval cases pass · compare →
+          </button>
+        )}
+      </div>
+      <p className="mt-1 text-[12.5px] leading-relaxed text-fg-muted">
+        {s.how} <span className="text-fg">{s.verdict}</span>
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-subtle">
+        <button
+          disabled={busy}
+          onClick={() => onTry(preset)}
+          className="rounded-md border border-line-strong bg-surface px-2 py-0.5 font-medium text-fg transition hover:border-accent hover:text-accent disabled:opacity-50"
+        >
+          Try {preset.label} →
+        </button>
+        {s.tryThen && (
+          <span>
+            then tap <span className="font-medium text-fg-muted">“{s.tryThen}”</span>
+          </span>
+        )}
+        <span className="hidden sm:inline">· switch versions in the top bar to compare</span>
+      </div>
+    </div>
+  );
+}

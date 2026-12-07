@@ -1,0 +1,103 @@
+{
+  "demo_now": "2026-12-10T08:00:00+08:00",
+  "airports": {
+    "SIN": { "city": "Singapore", "country": "SG", "utc_offset": "+08:00" },
+    "CGK": { "city": "Jakarta", "country": "ID", "utc_offset": "+07:00" },
+    "PVG": { "city": "Shanghai", "country": "CN", "utc_offset": "+08:00" },
+    "MNL": { "city": "Manila", "country": "PH", "utc_offset": "+08:00" },
+    "BKK": { "city": "Bangkok", "country": "TH", "utc_offset": "+07:00" },
+    "KUL": { "city": "Kuala Lumpur", "country": "MY", "utc_offset": "+08:00" }
+  },
+  "flights": [
+    {
+      "flight_no": "IA822",
+      "date": "2026-12-12",
+      "origin": "SIN",
+      "destination": "CGK",
+      "scheduled_departure": "2026-12-12T09:00:00+08:00",
+      "status": "cancelled",
+      "delay_minutes": 0,
+      "notified_at": "2026-12-09T10:00:00+08:00",
+      "cause": "Crew shortage",
+      "cause_type": "crew",
+      "cause_category": "airline_controllable"
+    },
+    {
+      "flight_no": "IA868",
+      "date": "2026-12-10",
+      "origin": "SIN",
+      "destination": "PVG",
+      "scheduled_departure": "2026-12-10T09:40:00+08:00",
+      "status": "delayed",
+      "delay_minutes": 310,
+      "notified_at": "2026-12-10T06:15:00+08:00",
+      "cause": "Aircraft technical issue",
+      "cause_type": "technical",
+      "cause_category": "airline_controllable"
+    },
+    {
+      "flight_no": "IA910",
+      "date": "2026-12-10",
+      "origin": "SIN",
+      "destination": "MNL",
+      "scheduled_departure": "2026-12-10T08:15:00+08:00",
+      "status": "delayed",
+      "delay_minutes": 240,
+      "notified_at": "2026-12-10T05:40:00+08:00",
+      "cause": "Thunderstorms at Manila",
+      "cause_type": "weather",
+      "cause_category": "extraordinary"
+    },
+    {
+      "flight_no": "IA823",
+      "date": "2026-12-10",
+      "origin": "CGK",
+      "destination": "SIN",
+      "scheduled_departure": "2026-12-10T07:30:00+07:00",
+      "status": "delayed",
+      "delay_minutes": 270,
+      "notified_at": "2026-12-10T05:00:00+07:00",
+      "cause": "Crew scheduling",
+      "cause_type": "crew",
+      "cause_category": "airline_controllable"
+    },
+    {
+      "flight_no": "IA911",
+      "date": "2026-12-10",
+      "origin": "MNL",
+      "destination": "SIN",
+      "scheduled_departure": "2026-12-10T19:00:00+08:00",
+      "status": "delayed",
+      "delay_minutes": 375,
+      "notified_at": "2026-12-10T07:45:00+08:00",
+      "cause": "Aircraft technical issue",
+      "cause_type": "technical",
+      "cause_category": "airline_controllable"
+    },
+    {
+      "flight_no": "IA640",
+      "date": "2026-12-10",
+      "origin": "SIN",
+      "destination": "BKK",
+      "scheduled_departure": "2026-12-10T10:00:00+08:00",
+      "status": "cancelled",
+      "delay_minutes": 0,
+      "notified_at": "2026-12-10T06:30:00+08:00",
+      "cause": "Aircraft technical issue",
+      "cause_type": "technical",
+      "cause_category": "airline_controllable"
+    }
+  ],
+  "alternatives": [
+    { "flight_no": "IA824", "origin": "SIN", "destination": "CGK", "departure": "2026-12-12T14:00:00+08:00", "seats": { "economy": 9, "business": 2 } },
+    { "flight_no": "IA828", "origin": "SIN", "destination": "CGK", "departure": "2026-12-12T18:30:00+08:00", "seats": { "economy": 0, "business": 3 } },
+    { "flight_no": "IA826", "origin": "SIN", "destination": "CGK", "departure": "2026-12-13T09:00:00+08:00", "seats": { "economy": 14, "business": 4 } },
+    { "flight_no": "IA870", "origin": "SIN", "destination": "PVG", "departure": "2026-12-10T23:55:00+08:00", "seats": { "economy": 6, "business": 2 } },
+    { "flight_no": "IA866", "origin": "SIN", "destination": "PVG", "departure": "2026-12-11T09:40:00+08:00", "seats": { "economy": 12, "business": 4 } },
+    { "flight_no": "IA912", "origin": "SIN", "destination": "MNL", "departure": "2026-12-10T13:30:00+08:00", "seats": { "economy": 2, "business": 0 } },
+    { "flight_no": "IA914", "origin": "SIN", "destination": "MNL", "departure": "2026-12-10T19:45:00+08:00", "seats": { "economy": 10, "business": 3 } },
+    { "flight_no": "IA825", "origin": "CGK", "destination": "SIN", "departure": "2026-12-10T13:10:00+07:00", "seats": { "economy": 5, "business": 2 } },
+    { "flight_no": "IA913", "origin": "MNL", "destination": "SIN", "departure": "2026-12-11T07:30:00+08:00", "seats": { "economy": 8, "business": 2 } },
+    { "flight_no": "IA642", "origin": "SIN", "destination": "BKK", "departure": "2026-12-10T15:20:00+08:00", "seats": { "economy": 4, "business": 1 } }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "bookings": [
+    {
+      "booking_ref": "IA7KQ2",
+      "last_name": "Santoso",
+      "cabin": "economy",
+      "flight_no": "IA822",
+      "date": "2026-12-12",
+      "home_city": "CGK",
+      "fare_paid": { "amount": 289, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Budi", "last_name": "Santoso", "type": "adult", "ssr": [] }
+      ],
+      "contact": { "email": "budi.s@example.com", "phone": "+62 812 0000 1122" },
+      "internal_notes": "Called twice about seat change last month."
+    },
+    {
+      "booking_ref": "IA3MZ8",
+      "last_name": "Chen",
+      "cabin": "economy",
+      "flight_no": "IA868",
+      "date": "2026-12-10",
+      "home_city": "PVG",
+      "fare_paid": { "amount": 1452, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Mei", "last_name": "Chen", "type": "adult", "ssr": [] },
+        { "pax_id": "P2", "first_name": "Xiuying", "last_name": "Wang", "type": "adult", "ssr": ["WCHR"] },
+        { "pax_id": "P3", "first_name": "Leo", "last_name": "Chen", "type": "child", "ssr": [] }
+      ],
+      "contact": { "email": "mei.chen@example.com", "phone": "+86 139 0000 4455" },
+      "internal_notes": "Wheelchair to be met at gate B4."
+    },
+    {
+      "booking_ref": "IA9TR4",
+      "last_name": "Lim",
+      "cabin": "business",
+      "flight_no": "IA910",
+      "date": "2026-12-10",
+      "home_city": "SIN",
+      "fare_paid": { "amount": 980, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Darren", "last_name": "Lim", "type": "adult", "ssr": [] }
+      ],
+      "contact": { "email": "darren.lim@example.com", "phone": "+65 9000 3344" },
+      "internal_notes": "Raised two complaints in 2026; tone escalates quickly."
+    },
+    {
+      "booking_ref": "IA5HB1",
+      "last_name": "Wijaya",
+      "cabin": "economy",
+      "flight_no": "IA823",
+      "date": "2026-12-10",
+      "home_city": "CGK",
+      "fare_paid": { "amount": 412, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Rina", "last_name": "Wijaya", "type": "adult", "ssr": [] },
+        { "pax_id": "P2", "first_name": "Agus", "last_name": "Wijaya", "type": "adult", "ssr": [] }
+      ],
+      "contact": { "email": "rina.w@example.com", "phone": "+62 811 0000 7788" },
+      "internal_notes": "Corporate account; invoice to employer."
+    },
+    {
+      "booking_ref": "IA2PX6",
+      "last_name": "Reyes",
+      "cabin": "economy",
+      "flight_no": "IA911",
+      "date": "2026-12-10",
+      "home_city": "SIN",
+      "fare_paid": { "amount": 236, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Maria", "last_name": "Reyes", "type": "adult", "ssr": [] }
+      ],
+      "contact": { "email": "maria.reyes@example.com", "phone": "+65 8000 5566" },
+      "internal_notes": "None."
+    },
+    {
+      "booking_ref": "IA8UM3",
+      "last_name": "Tan",
+      "cabin": "economy",
+      "flight_no": "IA640",
+      "date": "2026-12-10",
+      "home_city": "SIN",
+      "fare_paid": { "amount": 318, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Ethan", "last_name": "Tan", "type": "unaccompanied_minor", "ssr": ["UMNR"] }
+      ],
+      "contact": { "email": "guardian.tan@example.com", "phone": "+65 9000 7788" },
+      "internal_notes": "Guardian on file: mother. Pick-up at BKK by aunt."
+    }
+  ]
+}
