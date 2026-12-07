@@ -8,6 +8,44 @@ import { VERSION_STORY } from "./VersionCard";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+/** Inline Markdown used in CHANGELOG.md: **bold**, *italic* and `code`. */
+function inline(text: string) {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g).map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i} className="font-semibold text-fg">{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
+      return <code key={i} className="rounded bg-subtle px-1 py-px font-mono text-[11.5px] text-fg">{part.slice(1, -1)}</code>;
+    if (/^\*[^*\s][^*]*\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
+    return part;
+  });
+}
+
+/** CHANGELOG.md as one block per version: "## heading" then "- " bullets. The intro paragraph is skipped. */
+function Changelog({ markdown }: { markdown: string }) {
+  const sections = markdown.split(/^## /m).slice(1);
+  return (
+    <>
+      {sections.map((section) => {
+        const [heading, ...rest] = section.split("\n");
+        const [version, ...title] = heading.split(":");
+        const items = rest.map((l) => /^\s*-\s+(.*)$/.exec(l)?.[1]).filter((x): x is string => !!x);
+        return (
+          <div key={heading} className="px-4 py-3.5">
+            <div className="flex items-center gap-2">
+              <span className="rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent">{version.trim()}</span>
+              <h4 className="text-[13.5px] font-semibold text-fg">{inline(title.join(":").trim())}</h4>
+            </div>
+            <ul className="mt-2 space-y-1.5 text-[12.5px] leading-relaxed">
+              {items.map((item) => (
+                <li key={item}>{inline(item)}</li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 export function EmptyEvals() {
   return (
     <div className="mx-auto max-w-lg px-6 py-16 text-center text-[13px] text-fg-subtle">
@@ -39,7 +77,7 @@ function regressions(results: SlimResults[]) {
   return out;
 }
 
-export function EvalsView({ data }: { data: EvalData }) {
+export function EvalsView({ data, version }: { data: EvalData; version: string }) {
   const { results } = data;
   const [selected, setSelected] = useState<{ version: string; id: string } | null>(null);
   if (results.length === 0) return <EmptyEvals />;
@@ -61,7 +99,7 @@ export function EvalsView({ data }: { data: EvalData }) {
             const fixed = prev ? r.cases.filter((c) => c.pass && prev.cases.find((x) => x.id === c.id)?.pass === false) : [];
             const broke = prev ? r.cases.filter((c) => !c.pass && prev.cases.find((x) => x.id === c.id)?.pass === true) : [];
             return (
-              <Card key={r.version} className="flex flex-col p-4">
+              <Card key={r.version} className={`flex flex-col p-4 transition ${r.version === version ? "border-accent bg-accent-soft/40 ring-1 ring-accent" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{r.version}</span>
                   <span className="truncate font-medium text-fg">{story?.name ?? r.version_label}</span>
@@ -206,8 +244,8 @@ export function EvalsView({ data }: { data: EvalData }) {
       {data.changelog && (
         <section>
           <SectionTitle>Changelog</SectionTitle>
-          <Card className="p-4">
-            <pre className="whitespace-pre-wrap font-sans text-[12.5px] leading-relaxed">{data.changelog.replace(/^# .*\n+/, "")}</pre>
+          <Card className="divide-y divide-line">
+            <Changelog markdown={data.changelog} />
           </Card>
         </section>
       )}

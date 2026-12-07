@@ -18,16 +18,18 @@ const PILOT = [
   "One-click rollback to the previous agent version.",
 ];
 
-export function LaunchView({ data }: { data: EvalData }) {
-  const latest = data.results[data.results.length - 1];
-  const bar = latest ? launchBar(latest as unknown as EvalResultsFile) : null;
+export function LaunchView({ data, version }: { data: EvalData; version: string }) {
+  const result = data.results.find((r) => r.version === version);
+  const bar = result ? launchBar(result as unknown as EvalResultsFile) : null;
   const meets = bar?.every((c) => c.pass) ?? false;
+  const passes = (r: EvalData["results"][number]) => launchBar(r as unknown as EvalResultsFile).every((c) => c.pass);
+  const laterPass = result ? data.results.slice(data.results.indexOf(result) + 1).find(passes)?.version : undefined;
   const rows = bar ?? CRITERIA.map(([label, target]) => ({ id: label, label, target, actual: "No results yet", pass: false }));
 
   return (
     <div className="space-y-8 p-5 text-[13px] text-fg-muted">
       <section>
-        <SectionTitle hint={latest ? `Measured on ${latest.version_label}.` : "Criteria a version must meet before a pilot."}>Launch bar</SectionTitle>
+        <SectionTitle hint={result ? `Measured on ${result.version_label}. Switch versions in the top bar to compare.` : "Criteria a version must meet before a pilot."}>Launch bar</SectionTitle>
         <Card className="divide-y divide-line">
           {rows.map((c) => (
             <div key={c.id} className="flex items-start justify-between gap-4 px-4 py-3">
@@ -48,8 +50,8 @@ export function LaunchView({ data }: { data: EvalData }) {
             {!bar
               ? "Run the eval suite to evaluate the launch bar."
               : meets
-                ? `${latest.version} meets the bar on the test set. Recommend a 10% pilot on SIN departures with daily review.`
-                : `${latest.version} does not meet the bar yet (${bar.filter((c) => !c.pass).map((c) => c.label.toLowerCase()).join(", ")}). Hold the launch; turn the failing cases into fixes and re-run.`}
+                ? `${version} meets the bar on the test set. Recommend a 10% pilot on SIN departures with daily review.`
+                : `${version} does not meet the bar yet (${bar.filter((c) => !c.pass).map((c) => c.label.toLowerCase()).join(", ")}). Hold the launch${laterPass ? `; ${laterPass} fixes this and meets the bar` : "; turn the failing cases into fixes and re-run"}.`}
           </p>
         </Card>
       </section>

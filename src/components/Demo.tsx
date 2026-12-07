@@ -111,8 +111,8 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
           <div className="flex-1 overflow-y-auto">
             {tab === "Trace" && <TraceView turns={agent.turns} session={agent.session} />}
             {tab === "Policies" && <PolicyView />}
-            {tab === "Evals" && <EvalsView data={evals} />}
-            {tab === "Launch" && <LaunchView data={evals} />}
+            {tab === "Evals" && <EvalsView data={evals} version={agent.version} />}
+            {tab === "Launch" && <LaunchView data={evals} version={agent.version} />}
           </div>
         </section>
 
