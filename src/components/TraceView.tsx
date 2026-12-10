@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { SessionState, TraceEvent } from "@/agent/types";
 import { Card, OUTCOME_TONE, Pill } from "./ui";
 import type { TurnTrace } from "./useAgent";
@@ -127,6 +128,7 @@ function Fact({ label, value, attention }: { label: string; value: string; atten
 }
 
 export function TraceView({ turns, session }: { turns: TurnTrace[]; session: SessionState | null }) {
+  const [hintSeen, setHintSeen] = useState(false);
   if (turns.length === 0) {
     return (
       <div className="mx-auto max-w-lg px-6 py-16 text-center">
@@ -145,6 +147,17 @@ export function TraceView({ turns, session }: { turns: TurnTrace[]; session: Ses
   }
   return (
     <div className="space-y-4 p-4">
+      {turns.length === 1 && !hintSeen && (
+        <div className="fade-in flex items-start gap-3 rounded-lg border border-accent/30 bg-accent-soft px-3 py-2 text-[12.5px] leading-relaxed text-fg-muted">
+          <p className="flex-1">
+            <span className="font-medium text-fg">This is the Inspector.</span> Each step the agent takes is listed below: click a tool call to see its
+            input and output. Guardrail pills show code stepping in: red blocked an action, amber trimmed it, green enforced a rule.
+          </p>
+          <button onClick={() => setHintSeen(true)} aria-label="Dismiss hint" className="shrink-0 text-fg-subtle hover:text-fg">
+            ×
+          </button>
+        </div>
+      )}
       {session && (
         <Card className="grid grid-cols-2 divide-line sm:grid-cols-3 sm:divide-x xl:grid-cols-6">
           <Fact label="Verified" value={session.verified_ref ?? "No"} attention={!session.verified_ref} />

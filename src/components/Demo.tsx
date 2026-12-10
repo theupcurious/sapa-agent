@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import type { AgentVersionId } from "@/agent/types";
 import type { EvalData } from "@/lib/evalData";
 import type { Preset } from "@/lib/presets";
 import { Chat } from "./Chat";
 import { EvalsView } from "./EvalsView";
+import { Intro } from "./Intro";
 import { LaunchView } from "./LaunchView";
 import { PolicyView } from "./PolicyView";
 import { TraceView } from "./TraceView";
@@ -15,9 +16,46 @@ import { VERSION_STORY, VersionCard } from "./VersionCard";
 const TABS = ["Trace", "Policies", "Evals", "Launch"] as const;
 type Tab = (typeof TABS)[number];
 
+const INTRO_KEY = "sapa:intro-hidden";
+const INTRO_EVENT = "sapa:intro";
+const subscribeIntro = (cb: () => void) => {
+  window.addEventListener("storage", cb);
+  window.addEventListener(INTRO_EVENT, cb);
+  return () => {
+    window.removeEventListener("storage", cb);
+    window.removeEventListener(INTRO_EVENT, cb);
+  };
+};
+const readIntroHidden = () => {
+  try {
+    return localStorage.getItem(INTRO_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const setIntroHidden = (hidden: boolean) => {
+  try {
+    if (hidden) localStorage.setItem(INTRO_KEY, "1");
+    else localStorage.removeItem(INTRO_KEY);
+  } catch {}
+  window.dispatchEvent(new Event(INTRO_EVENT));
+};
+
 const VERSIONS = (["v1", "v2", "v3", "v4"] as const).map((id) => ({ id, hint: `${id} · ${VERSION_STORY[id].name}` }));
 
-function AppBar({ version, onVersion, repoUrl, videoUrl }: { version: AgentVersionId; onVersion: (v: AgentVersionId) => void; repoUrl: string; videoUrl?: string }) {
+function AppBar({
+  version,
+  onVersion,
+  repoUrl,
+  videoUrl,
+  onAbout,
+}: {
+  version: AgentVersionId;
+  onVersion: (v: AgentVersionId) => void;
+  repoUrl: string;
+  videoUrl?: string;
+  onAbout?: () => void;
+}) {
   return (
     <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4">
       <div className="flex min-w-0 items-center gap-2.5">
@@ -46,6 +84,11 @@ function AppBar({ version, onVersion, repoUrl, videoUrl }: { version: AgentVersi
             </button>
           ))}
         </div>
+        {onAbout && (
+          <button onClick={onAbout} className="text-[13px] text-fg-muted hover:text-fg">
+            About
+          </button>
+        )}
         {videoUrl && (
           <a href={videoUrl} target="_blank" rel="noreferrer" className="hidden text-[13px] text-fg-muted hover:text-fg md:inline">
             Walkthrough
@@ -66,12 +109,17 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
   const agent = useAgent();
   const [tab, setTab] = useState<Tab>("Policies");
   const [picked, setPicked] = useState<Preset | null>(null);
+  const introHidden = useSyncExternalStore(subscribeIntro, readIntroHidden, () => false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const showIntro = aboutOpen || (!introHidden && agent.turns.length === 0);
   const send = (text: string) => {
+    setAboutOpen(false);
     setTab("Trace");
     void agent.send(text);
   };
   const runPreset = (p: Preset) => {
     agent.reset();
+    setAboutOpen(false);
     setPicked(p);
     send(p.opening);
   };
@@ -79,7 +127,25 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <AppBar version={agent.version} onVersion={agent.setVersion} repoUrl={repoUrl} videoUrl={videoUrl} />
+      <AppBar
+        version={agent.version}
+        onVersion={agent.setVersion}
+        repoUrl={repoUrl}
+        videoUrl={videoUrl}
+        onAbout={showIntro ? undefined : () => setAboutOpen(true)}
+      />
+      {showIntro && (
+        <Intro
+          evals={evals}
+          busy={agent.busy}
+          onTry={runPreset}
+          onEvals={() => setTab("Evals")}
+          onHide={() => {
+            setAboutOpen(false);
+            setIntroHidden(true);
+          }}
+        />
+      )}
 
       <main className="grid flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,3fr)_minmax(380px,2fr)]">
         <section className="order-2 flex min-h-[480px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel lg:order-1 lg:min-h-0">

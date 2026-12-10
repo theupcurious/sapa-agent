@@ -156,6 +156,7 @@ The app targets Vercel. Set these environment variables:
 | `MODEL`, `JUDGE_MODEL`, `EFFORT` | no | Defaults: the provider's default model (above) and `low` effort |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Shared rate limit across instances (30 messages per hour per IP). Without them, the limit is per instance |
 | `NEXT_PUBLIC_VIDEO_EMBED_URL` | no | Walkthrough video shown above the demo |
+| `NEXT_PUBLIC_SITE_URL` | no | Public origin for link-preview images; defaults to Vercel's production domain |
 
 Also set a spend limit on the API key with your provider. Other limits are built in: 20 turns per conversation and 8 tool rounds per turn.
 
