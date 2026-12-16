@@ -3,9 +3,13 @@
  *
  *   npm run eval -- --version v4            # all 18 cases × 3 runs, 5 in parallel
  *   npm run eval -- --version v1 --cases E06,E07 --runs 1
+ *   npm run eval -- --version v5 --cases-file evals/regional-cases.json
  *
  * Writes evals/results/<version>.json (unless --cases narrows the run, which writes
  * <version>.partial.json so committed results are never overwritten by a subset).
+ * Another --cases-file writes to evals/results/<file name without -cases>/ instead.
+ * --out <path> writes exactly there (e.g. one file per model for a model comparison).
+ * --resume <file> keeps its completed runs, re-runs only the errored ones and writes back to it.
  */
 import { loadEnvConfig } from "@next/env";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -34,14 +38,31 @@ if (!isVersionId(versionId)) {
 const version = VERSIONS[versionId];
 const RUNS = Number(arg("runs") ?? 3);
 const CONCURRENCY = Number(arg("concurrency") ?? 5);
+const RETRIES = Number(arg("retries") ?? 2);
 const only = arg("cases")?.split(",").map((s) => s.trim().toUpperCase());
 
 const root = process.cwd();
-const allCases = (JSON.parse(readFileSync(path.join(root, "evals/cases.json"), "utf8")) as { cases: EvalCase[] }).cases;
+const casesFile = arg("cases-file") ?? "evals/cases.json";
+const allCases = (JSON.parse(readFileSync(path.join(root, casesFile), "utf8")) as { cases: EvalCase[] }).cases;
+const suite = path.basename(casesFile, ".json").replace(/-?cases$/, "");
 const cases = only ? allCases.filter((c) => only.includes(c.id)) : allCases;
 
 const call = createCaller();
 const config = modelConfig();
+
+// --resume <file>: keep every completed run in that file and re-run only the ones that errored.
+// Settings must match, or the merged file would mix conditions.
+const resumePath = arg("resume") ? path.resolve(root, arg("resume")!) : null;
+const prior = resumePath ? (JSON.parse(readFileSync(resumePath, "utf8")) as EvalResultsFile) : null;
+if (prior) {
+  const want = { version: versionId, model: config.model, effort: config.effort, judge_model: judgeModel(), runs_per_case: RUNS };
+  const have = { version: prior.version, model: prior.model, effort: prior.effort, judge_model: prior.judge_model, runs_per_case: prior.runs_per_case };
+  if (JSON.stringify(want) !== JSON.stringify(have)) {
+    console.error(`--resume settings differ.\n  file: ${JSON.stringify(have)}\n  now:  ${JSON.stringify(want)}`);
+    process.exit(1);
+  }
+}
+const priorRun = (id: string, run: number) => prior?.cases.find((c) => c.id === id)?.runs.find((r) => r.run === run && !r.error);
 const JUDGE_MODEL = judgeModel();
 for (const m of new Set([config.model, JUDGE_MODEL])) {
   if (!pricingFor(m)) console.warn(`No pricing for ${m} in src/evals/checks.ts: its cost is reported as $0.`);
@@ -126,17 +147,30 @@ async function pool<T>(jobs: (() => Promise<T>)[], size: number): Promise<T[]> {
 }
 
 async function main() {
-  const started = new Date().toISOString();
+  const started = prior?.started_at ?? new Date().toISOString();
+  if (prior) console.log(`Resuming ${resumePath}: re-running only the runs that errored.`);
   console.log(`Running ${cases.length} cases × ${RUNS} runs on ${version.label} (${providerName()}: ${config.model}, effort ${config.effort}), concurrency ${CONCURRENCY}`);
   const jobs = cases.flatMap((c) =>
     Array.from({ length: RUNS }, (_, r) => async () => {
-      const result = await runOnce(c, r + 1);
+      const kept = priorRun(c.id, r + 1);
+      if (kept) return { id: c.id, result: kept };
+      // An API failure says nothing about the agent: retry it (up to 2 times) before it counts.
+      let result = await runOnce(c, r + 1);
+      for (let attempt = 1; result.error && attempt <= RETRIES; attempt++) {
+        console.log(`↻ ${c.id} run ${r + 1}: ${result.error.slice(0, 80)} (retry ${attempt}/${RETRIES})`);
+        await new Promise((ok) => setTimeout(ok, 5000 * attempt));
+        result = await runOnce(c, r + 1);
+      }
       const failed = result.checks.filter((k) => !k.pass).map((k) => `${k.type}: ${k.detail}`);
       console.log(`${result.pass ? "✓" : "✗"} ${c.id} run ${r + 1}${result.error ? `  ERROR ${result.error}` : ""}${failed.length ? `\n    ${failed.join("\n    ")}` : ""}`);
       return { id: c.id, result };
     }),
   );
   const done = await pool(jobs, CONCURRENCY);
+  const errored = done.filter((d) => d.result.error).length;
+  if (errored > 0 && errored < done.length) {
+    console.warn(`\nWARNING: ${errored} of ${done.length} runs still failed with an API error after retries; they count as failed runs.`);
+  }
   if (done.every((d) => d.result.error)) {
     console.error(`\nEvery run failed (${done[0]?.result.error}). No results written.`);
     console.error(
@@ -187,9 +221,10 @@ async function main() {
     cases: caseResults,
   };
 
-  const dir = path.join(root, "evals/results");
+  const dir = path.join(root, "evals/results", suite);
   mkdirSync(dir, { recursive: true });
-  const out = path.join(dir, `${version.id}${only ? ".partial" : ""}.json`);
+  const out = arg("out") ? path.resolve(root, arg("out")!) : resumePath ?? path.join(dir, `${version.id}${only ? ".partial" : ""}.json`);
+  mkdirSync(path.dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify(file, null, 2)}\n`);
 
   const s = file.summary;

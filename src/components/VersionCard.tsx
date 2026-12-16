@@ -40,9 +40,18 @@ export const VERSION_STORY: Record<
   v4: {
     name: "Handoff enforced in code",
     how: "Same as v3, but when policy requires a human, code hands off if the AI forgets, and tells the customer the ticket number. Vouchers can still be issued while they wait.",
+    verdictLabel: "Previous",
+    verdictTone: "neutral",
+    verdict: "Passes all 18 cases and the launch bar. In testing the AI forgot the handoff once in 10 runs; code caught it.",
+    tryPreset: "B",
+  },
+  v5: {
+    name: "Handoff covers regional language",
+    how: "Same as v4, same prompt. Code now recognises a request for a human in informal Bahasa Indonesia, writes its handoff note in it, and hands off when a refund would exceed SGD 1,000.",
     verdictLabel: "Latest",
     verdictTone: "accent",
-    verdict: "Passes all 18 cases and the launch bar. In testing the AI forgot the handoff once in 10 runs; code caught it.",
+    verdict:
+      "Closes three gaps in v4's code-level handoff that only showed up with informal Bahasa and a large refund. The model handled them in every test run anyway; v5 makes it a guarantee. Still open: it sometimes promises what a colleague will do, and it hands off a large-fare customer who only wants to rebook.",
     tryPreset: "B",
   },
 };

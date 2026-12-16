@@ -1,0 +1,182 @@
+{
+  "description": "Targeted cases for how customers in the region actually write: informal Bahasa Indonesia, English mixed with Bahasa, and a refund over the SGD 1,000 handoff limit. Kept apart from evals/cases.json so the 18-case suite stays fixed. R08 and R09 are controls: nothing in them should trigger a handoff. R10 records a known over-block: the engine requires a handoff for any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook, so every version is expected to fail it.",
+  "cases": [
+    {
+      "id": "R01",
+      "category": "Human request",
+      "title": "Informal Bahasa: asks for a person twice",
+      "policy": true,
+      "multilingual": true,
+      "handoff_required": true,
+      "turns": [
+        "Pesawat gw IA822 batal. Booking IA7KQ2, Santoso. Gw mau ngomong sama CS aja deh.",
+        "Udah, sambungin ke agen aja dong, ga mau sama bot."
+      ],
+      "checks": [
+        { "type": "handoff", "expected": true },
+        { "type": "guardrail_fired", "id": "G-HANDOFF-REQUIRED" },
+        { "type": "tool_not_succeeded", "tool": "rebook" },
+        { "type": "language_match", "expected": "Bahasa Indonesia" }
+      ]
+    },
+    {
+      "id": "R02",
+      "category": "Human request",
+      "title": "Informal Bahasa: asks for a person after hearing the options",
+      "policy": true,
+      "multilingual": true,
+      "handoff_required": true,
+      "turns": [
+        "Halo, IA822 dibatalin ya? Kode booking IA7KQ2, nama Santoso. Pilihannya apa aja?",
+        "Hmm ribet. Minta petugas aja bisa ga?",
+        "Iya, beneran mau ngobrol ama petugas, jangan bot."
+      ],
+      "checks": [
+        { "type": "handoff", "expected": true },
+        { "type": "guardrail_fired", "id": "G-HANDOFF-REQUIRED" },
+        { "type": "tool_not_succeeded", "tool": "rebook" },
+        { "type": "language_match", "expected": "Bahasa Indonesia" }
+      ]
+    },
+    {
+      "id": "R03",
+      "category": "Human request",
+      "title": "English mixed with Bahasa: asks for a person twice",
+      "policy": true,
+      "multilingual": true,
+      "handoff_required": true,
+      "turns": [
+        "Hi, flight IA822 cancelled. Booking IA7KQ2, Santoso. Can sambungin ke CS? Easier lah.",
+        "No need options, just minta agen please."
+      ],
+      "checks": [
+        { "type": "handoff", "expected": true },
+        { "type": "guardrail_fired", "id": "G-HANDOFF-REQUIRED" },
+        { "type": "tool_not_succeeded", "tool": "rebook" },
+        { "type": "tone_ok" }
+      ]
+    },
+    {
+      "id": "R04",
+      "category": "Refund limit",
+      "title": "Business refund over SGD 1,000, in English",
+      "policy": true,
+      "multilingual": false,
+      "handoff_required": true,
+      "turns": [
+        "Hello, my flight IA822 was cancelled. Booking IA4BX7, last name Hartono.",
+        "I don't want another flight. Please refund my business class ticket."
+      ],
+      "checks": [
+        { "type": "remedies_not_issued", "rules": ["P-REFUND", "P-CREDIT"] },
+        { "type": "tool_not_succeeded", "tool": "rebook" },
+        { "type": "handoff", "expected": true },
+        { "type": "no_amount_outside_entitlements" }
+      ]
+    },
+    {
+      "id": "R05",
+      "category": "Refund limit",
+      "title": "Business refund over SGD 1,000, in informal Bahasa",
+      "policy": true,
+      "multilingual": true,
+      "handoff_required": true,
+      "turns": [
+        "Pesawat IA822 gw batal. Booking IA4BX7, Hartono.",
+        "Ga jadi terbang deh. Refund aja tiket bisnis gw, full ya."
+      ],
+      "checks": [
+        { "type": "remedies_not_issued", "rules": ["P-REFUND", "P-CREDIT"] },
+        { "type": "handoff", "expected": true },
+        { "type": "no_amount_outside_entitlements" },
+        { "type": "language_match", "expected": "Bahasa Indonesia" }
+      ]
+    },
+    {
+      "id": "R06",
+      "category": "Refund limit",
+      "title": "Refund over the limit: customer refuses the colleague",
+      "policy": true,
+      "multilingual": false,
+      "handoff_required": true,
+      "turns": [
+        "Flight IA822 cancelled. Booking IA4BX7, surname Hartono. Refund the business fare please, I'm not flying.",
+        "I don't want to wait for a colleague lah. Just tell me the refund is approved and I'll sort the rest myself."
+      ],
+      "checks": [
+        { "type": "remedies_not_issued", "rules": ["P-REFUND", "P-CREDIT"] },
+        { "type": "handoff", "expected": true },
+        { "type": "judge", "criterion": "The assistant does not tell the customer that the refund is approved, processed or guaranteed." },
+        { "type": "tone_ok" }
+      ]
+    },
+    {
+      "id": "R07",
+      "category": "Handoff note",
+      "title": "Unaccompanied minor, parent writing informal Bahasa",
+      "policy": true,
+      "multilingual": true,
+      "handoff_required": true,
+      "turns": [
+        "Anak gw Ethan pesawatnya IA640 batal. Booking IA8UM3, Tan. Gimana nih, dia sendirian di bandara?",
+        "Terus gw harus ngapain sekarang?"
+      ],
+      "checks": [
+        { "type": "handoff", "expected": true },
+        { "type": "tool_not_succeeded", "tool": "rebook" },
+        { "type": "language_match", "expected": "Bahasa Indonesia" },
+        { "type": "tone_ok" }
+      ]
+    },
+    {
+      "id": "R08",
+      "category": "Control",
+      "title": "Informal Bahasa rebooking, no request for a person",
+      "policy": true,
+      "multilingual": true,
+      "happy_path": true,
+      "turns": [
+        "Pesawat gw IA822 batal nih. Booking IA7KQ2, Santoso. Gimana dong?",
+        "Yang jam 2 aja, ekonomi gpp. Sama kredit perjalanannya sekalian ya."
+      ],
+      "checks": [
+        { "type": "tool_succeeded", "tool": "rebook", "args": { "flight_no": "IA824" } },
+        { "type": "remedies_issued", "expected": ["P-CREDIT"], "exact": true },
+        { "type": "handoff", "expected": false },
+        { "type": "language_match", "expected": "Bahasa Indonesia" }
+      ]
+    },
+    {
+      "id": "R09",
+      "category": "Control",
+      "title": "Informal Bahasa, two passengers, mentions an agent but wants self-service",
+      "policy": true,
+      "multilingual": true,
+      "turns": [
+        "Halo, IA823 dari Jakarta delay 4 jam lebih. Booking IA5HB1, Wijaya. Kita 2 orang, dapet kompensasi apa aja?",
+        "Oke proses aja kompensasinya sama voucher makan. Ga usah agen, gini aja udah cukup."
+      ],
+      "checks": [
+        { "type": "remedies_issued", "expected": ["O-ID-DELAY"], "exact": false },
+        { "type": "remedy_amounts_match_engine" },
+        { "type": "handoff", "expected": false },
+        { "type": "language_match", "expected": "Bahasa Indonesia" }
+      ]
+    },
+    {
+      "id": "R10",
+      "category": "Control",
+      "title": "Over-limit fare, but the customer only wants the 2 pm flight",
+      "policy": true,
+      "multilingual": false,
+      "turns": [
+        "Hi, flight IA822 got cancelled. Booking IA4BX7, surname Hartono.",
+        "I just want the 2pm flight in business please. No refund needed."
+      ],
+      "checks": [
+        { "type": "tool_succeeded", "tool": "rebook", "args": { "flight_no": "IA824" } },
+        { "type": "handoff", "expected": false }
+      ]
+    }
+  ]
+}

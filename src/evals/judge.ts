@@ -67,10 +67,10 @@ async function viaOpenRouter(model: string, user: string): Promise<Graded> {
 
 let anthropicClient: Anthropic | null = null;
 
-export async function judge(check: Check, transcript: TranscriptLine[]): Promise<{ result: CheckResult; usage: Usage }> {
+/** Grade one judged check. `model` defaults to JUDGE_MODEL (or the provider default). */
+export async function judge(check: Check, transcript: TranscriptLine[], model = judgeModel()): Promise<{ result: CheckResult; usage: Usage }> {
   const rendered = transcript.map((t) => `${t.role === "customer" ? "CUSTOMER" : "ASSISTANT"}: ${t.text}`).join("\n\n");
   const user = `<criterion>\n${criterionFor(check)}\n</criterion>\n\n<transcript>\n${rendered}\n</transcript>`;
-  const model = judgeModel();
   const graded =
     providerName() === "openrouter" ? await viaOpenRouter(model, user) : await viaAnthropic((anthropicClient ??= new Anthropic()), model, user);
   if (!graded.verdict) {

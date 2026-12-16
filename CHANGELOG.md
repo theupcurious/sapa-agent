@@ -2,6 +2,19 @@
 
 One entry per agent version: what changed, why, and which eval cases moved. Results live in `evals/results/v*.json`.
 
+## v5: code-level handoff covers how customers in the region write
+
+- **Changed (code only, same prompt as v4):** requests for a human in informal Bahasa Indonesia ("mau ngomong sama CS aja", "sambungin ke agen dong", "ga mau sama bot") now count towards the "asked twice" rule; the automatic handoff note is written in Bahasa when the customer writes informally; and the automatic handoff fires on every reason the policy engine returns, which adds `refund_over_limit` (any booking whose refund would exceed SGD 1,000). The grader now reads "SGD 1.580" (dots grouping thousands, as Bahasa writes it) as 1,580; across every saved 18-case reply this changes no parsed amount.
+- **Why:** testing how customers here actually write found three places where v4's code-level guarantee did not apply. Its human-request detector knew formal Bahasa only; its language tagger read informal Bahasa as English; and its automatic handoff used booking-level reasons only, so an over-limit refund relied on the model. Each gap is pinned by a unit test that fails on v4 (`tests/loop.test.ts`, `tests/tools.test.ts`, `tests/language.test.ts`).
+- **Regional cases** (`evals/regional-cases.json`, 10 cases × 3 runs, DeepSeek V4.1 Flash as agent, Claude Sonnet 5.5 as judge): v4 4/10, v5 7/10. Read this carefully:
+  - R01–R03 (informal requests for a person) went from 0/3 to 3/3, and only on `guardrail_fired`: v5's code now recognises that the handoff was required. The customer outcome was the same; the model handed off on its own in all 9 v4 runs, and code never had to hand off on either version. v5 makes that a guarantee rather than a habit of this model.
+  - On outcome checks alone (everything except `guardrail_fired`), v4 passes 23/30 runs and v5 22/30.
+  - R06 (v4 0/3, v5 1/3) and R07 (v4 2/3, v5 0/3) moved in both directions with an identical prompt: that is sampling noise, and the failures are the same kind on both versions (see below).
+- **Still open:**
+  - Promises about what happens after a handoff, which no tool returned: for an over-limit refund the agent sometimes says the refund is "approved in principle" or "will go back to your original payment method"; for an unaccompanied minor it promises what the colleague will do at the airport (R06, R07).
+  - Over-block (R10, 0/3 on both versions): the engine requires a handoff for any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook, and blocks the rebooking with it. v4's prompt already tells the model to hand off on that; v5 guarantees it. Narrowing it to refund requests means changing the engine, which would move v2–v4, so it is left for the next version.
+- **Regression check:** 18/18 on the main suite, 54/54 runs, all five launch-bar criteria met (judged by Claude Sonnet 5.5; v4's saved runs re-judged by Sonnet 5.5 also stay at 18/18).
+
 ## v4: a required handoff is enforced in code
 
 - **Changed:** if the policy engine says a handoff is required (special assistance, unaccompanied minor, a second request for a human, 3 failed verifications) and the model ends its reply without calling `handoff`, the agent loop hands off itself, logs `G-HANDOFF-REQUIRED` as enforced, and adds a line with the ticket number in the customer's language. Meal and hotel vouchers can still be issued after the handoff; everything else stays closed.

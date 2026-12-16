@@ -86,6 +86,20 @@
       ],
       "contact": { "email": "guardian.tan@example.com", "phone": "+65 9000 7788" },
       "internal_notes": "Guardian on file: mother. Pick-up at BKK by aunt."
+    },
+    {
+      "booking_ref": "IA4BX7",
+      "last_name": "Hartono",
+      "cabin": "business",
+      "flight_no": "IA822",
+      "date": "2026-12-12",
+      "home_city": "CGK",
+      "fare_paid": { "amount": 1580, "currency": "SGD" },
+      "passengers": [
+        { "pax_id": "P1", "first_name": "Rina", "last_name": "Hartono", "type": "adult", "ssr": [] }
+      ],
+      "contact": { "email": "rina.h@example.com", "phone": "+62 813 0000 4471" },
+      "internal_notes": "Corporate account; travel desk books on her behalf."
     }
   ]
 }

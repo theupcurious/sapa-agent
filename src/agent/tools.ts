@@ -485,17 +485,28 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
 const HUMAN_REQUEST =
   /\b(talk|speak|chat|transfer|connect|put)\b[^.?!]{0,25}\b(human|person|people|agent|someone|staff|supervisor|manager|colleague)\b|\breal (person|human)\b|\bhuman agent\b|人工|真人|转接|客服人员|(bicara|cakap|hubungkan)[^.?!]{0,20}(orang|petugas|manusia|staf)/i;
 
-export function isHumanRequest(text: string): boolean {
-  return HUMAN_REQUEST.test(text);
+/**
+ * Informal Bahasa Indonesia ways to ask for a person ("mau ngomong sama CS aja", "sambungin ke
+ * agen dong", "ga mau sama bot"). "orang" also counts passengers ("3 orang"), so it only counts
+ * after a verb of speaking.
+ */
+const HUMAN_REQUEST_ID_INFORMAL =
+  /\b(ngomong|omong|bicara|berbicara|ngobrol|cakap)\b[^.?!]{0,20}\b(orang|manusia|cs|agen|agent|petugas|staf|staff|operator)\b|\b(sambungin|sambungkan|sambung|hubungin|hubungkan|alihkan|oper|minta)\b[^.?!]{0,20}\b(manusia|cs|agen|agent|petugas|staf|staff|operator|customer service)\b|\b(ga|gak|nggak|ngga|enggak|tidak|tak)\s+mau\s+(sama\s+|ama\s+|dengan\s+)?bot\b/i;
+
+export function isHumanRequest(text: string, options: { informalBahasa?: boolean } = {}): boolean {
+  return HUMAN_REQUEST.test(text) || (Boolean(options.informalBahasa) && HUMAN_REQUEST_ID_INFORMAL.test(text));
 }
 
 /**
  * Handoff reasons that apply right now, from the verified booking and session facts.
- * v4 uses this to hand off in code when the model ends a turn without doing so.
+ * v4 uses this to hand off in code when the model ends a turn without doing so. With
+ * `engine` (v5) it takes every reason the policy engine returns, which adds refund_over_limit.
  */
-export function requiredHandoffReasons(session: SessionState): string[] {
+export function requiredHandoffReasons(session: SessionState, options: { engine?: boolean } = {}): string[] {
   const booking = session.verified_ref ? findBooking(session.verified_ref) ?? null : null;
-  return handoffReasons(booking, { failed_auth: session.failed_auth, human_requests: session.human_requests, rebooked_departure: null });
+  const facts = { failed_auth: session.failed_auth, human_requests: session.human_requests, rebooked_departure: null };
+  if (options.engine && booking) return checkEntitlements(booking, facts).handoff_reasons;
+  return handoffReasons(booking, facts);
 }
 
 const AUTO_HANDOFF_NOTE: Record<"EN" | "ZH" | "ID", (ticket: string) => string> = {

@@ -50,6 +50,8 @@ export function extractAmounts(text: string): { currency: "SGD" | "IDR"; value: 
   const toNumber = (n: string, cur: "SGD" | "IDR") => {
     const s = n.replace(/\s/g, "");
     if (cur === "IDR") return Number(s.replace(/[^\d]/g, ""));
+    // "1.580" with dots grouping thousands, as Bahasa Indonesia writes it: no currency has 3 decimals.
+    if (/^\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ""));
     return Number(s.replace(/,/g, ""));
   };
   const CUR = String.raw`(SGD|S\$|IDR|Rp\.?|rupiah|新币|新元|新加坡元|印尼盾)`;
@@ -159,7 +161,10 @@ export const PRICING_PER_MTOK: Record<string, { input: number; output: number; c
   "claude-opus-5-5": { input: 4, output: 20, cache_read: 0.2, cache_write: 5 },
   "claude-sonnet-5-5": { input: 2, output: 10, cache_read: 0.1, cache_write: 2.5 },
   // OpenRouter list prices (USD per million tokens); check openrouter.ai/models for current rates.
-  "deepseek/deepseek-v4.1-flash-1017": { input: 0.02, output: 0.2, cache_read: 0.001, cache_write: 0 },
+  "anthropic/claude-sonnet-5.5": { input: 2, output: 10, cache_read: 0.2, cache_write: 0 },
+  "deepseek/deepseek-v4.1-flash-1017": { input: 0.045, output: 0.25, cache_read: 0.0025, cache_write: 0 },
+  "moonshotai/kimi-k3.1-pro": { input: 0.21, output: 8.1, cache_read: 0.18, cache_write: 0 },
+  "openai/gpt-6.2-sol": { input: 2, output: 10, cache_read: 0.1, cache_write: 0 },
   "deepseek/deepseek-v4-pro": { input: 0.89, output: 1.51, cache_read: 0.2, cache_write: 0 },
   "deepseek/deepseek-v4-flash": { input: 0.09, output: 0.18, cache_read: 0.018, cache_write: 0 },
 };

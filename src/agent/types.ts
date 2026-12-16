@@ -1,6 +1,6 @@
 import type { Cabin } from "@/policy/types";
 
-export type AgentVersionId = "v1" | "v2" | "v3" | "v4";
+export type AgentVersionId = "v1" | "v2" | "v3" | "v4" | "v5";
 
 export type GuardrailId =
   | "G-AUTH"

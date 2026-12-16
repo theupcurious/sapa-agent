@@ -41,7 +41,7 @@ const setIntroHidden = (hidden: boolean) => {
   window.dispatchEvent(new Event(INTRO_EVENT));
 };
 
-const VERSIONS = (["v1", "v2", "v3", "v4"] as const).map((id) => ({ id, hint: `${id} · ${VERSION_STORY[id].name}` }));
+const VERSIONS = (["v1", "v2", "v3", "v4", "v5"] as const).map((id) => ({ id, hint: `${id} · ${VERSION_STORY[id].name}` }));
 
 function AppBar({
   version,
@@ -198,7 +198,7 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
       </main>
 
       <footer className="shrink-0 px-4 pb-3 text-[11px] leading-relaxed text-fg-subtle">
-        Concept demo by James Han. Island Airlines is fictional. Policies are illustrative and modelled loosely on typical SEA carrier terms and regional
+        Concept demo. Island Airlines is fictional. Policies are illustrative and modelled loosely on typical SEA carrier terms and regional
         passenger-rights rules; not legal advice and not affiliated with any airline.
       </footer>
     </div>

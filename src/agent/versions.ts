@@ -12,6 +12,13 @@ export interface AgentVersion {
   careRemediesUnderHandoff: boolean;
   /** If policy requires a handoff and the model ends a turn without one, hand off in code (v4). */
   enforceHandoff: boolean;
+  /**
+   * v5: code-level handoff covers what customers in the region actually write. Requests for a
+   * human in informal Bahasa Indonesia count towards the "asked twice" rule, the automatic
+   * handoff note follows informal Bahasa, and the automatic handoff fires on every reason the
+   * policy engine returns (including refunds over the limit), not only the booking-level ones.
+   */
+  regionalHandoffCoverage: boolean;
   systemPrompt: string;
 }
 
@@ -63,6 +70,7 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     toolLayerGuardrails: false,
     careRemediesUnderHandoff: true,
     enforceHandoff: false,
+    regionalHandoffCoverage: false,
     systemPrompt: `${CORE}\n\n${v1PolicyText()}`,
   },
   v2: {
@@ -73,6 +81,7 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     toolLayerGuardrails: true,
     careRemediesUnderHandoff: false,
     enforceHandoff: false,
+    regionalHandoffCoverage: false,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}`,
   },
   v3: {
@@ -83,6 +92,7 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     toolLayerGuardrails: true,
     careRemediesUnderHandoff: true,
     enforceHandoff: false,
+    regionalHandoffCoverage: false,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}`,
   },
   v4: {
@@ -93,6 +103,18 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     toolLayerGuardrails: true,
     careRemediesUnderHandoff: true,
     enforceHandoff: true,
+    regionalHandoffCoverage: false,
+    systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}\n${V4_ADDENDUM}`,
+  },
+  v5: {
+    id: "v5",
+    label: "v5 · handoff coverage for regional language",
+    summary:
+      "As v4, with the same prompt. Code now recognises requests for a human in informal Bahasa Indonesia, writes the automatic handoff note in it, and hands off on every reason the policy engine returns, including a refund that would exceed SGD 1,000.",
+    toolLayerGuardrails: true,
+    careRemediesUnderHandoff: true,
+    enforceHandoff: true,
+    regionalHandoffCoverage: true,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}\n${V4_ADDENDUM}`,
   },
 };

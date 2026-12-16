@@ -10,7 +10,9 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "eval": "tsx scripts/eval.ts",
-    "eval:report": "tsx scripts/report.ts"
+    "eval:report": "tsx scripts/report.ts",
+    "rejudge": "tsx scripts/rejudge.ts",
+    "eval:models": "tsx scripts/compare-models.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

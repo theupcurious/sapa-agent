@@ -93,3 +93,12 @@ describe("launchBar regressions", () => {
     expect(launchBar(cur).some((c) => c.id === "regressions")).toBe(false);
   });
 });
+
+describe("extractAmounts, Indonesian grouping", () => {
+  it("reads SGD 1.580 as one thousand five hundred and eighty", async () => {
+    const { extractAmounts } = await import("@/evals/checks");
+    expect(extractAmounts("refund SGD 1.580")[0].value).toBe(1580);
+    expect(extractAmounts("SGD 1,580 and S$15.50")[1].value).toBe(15.5);
+    expect(extractAmounts("SGD 1,580")[0].value).toBe(1580);
+  });
+});

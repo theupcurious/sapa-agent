@@ -167,3 +167,64 @@ describe("v4 enforced handoff", () => {
     expect(result.text).toContain("工单号");
   });
 });
+
+describe("v5 regional handoff coverage", () => {
+  const verifyThenStop = (ref: string, last: string, reply: string) =>
+    scripted([
+      msg([{ type: "tool_use", id: "t1", name: "get_booking", input: { booking_ref: ref, last_name: last } }] as BetaMessage["content"], "tool_use"),
+      msg([{ type: "text", text: reply }] as BetaMessage["content"], "end_turn"),
+    ]);
+  const stop = (reply: string) => scripted([msg([{ type: "text", text: reply }] as BetaMessage["content"], "end_turn")]);
+
+  // Over-limit refund, no other handoff reason: the engine says a colleague must take over.
+  const overLimit = "Booking IA4BX7, surname Hartono. Please just refund my business ticket.";
+
+  it("v4 does not hand off for a refund over the limit on its own", async () => {
+    const { call } = verifyThenStop("IA4BX7", "Hartono", "I can't process that refund here.");
+    const result = await runTurn({ call, version: VERSIONS.v4, config, history: [], userText: overLimit, session: newSession(), emit: () => {} });
+    expect(result.session.handed_off).toBe(false);
+  });
+
+  it("v5 hands off for a refund over the limit", async () => {
+    const { call } = verifyThenStop("IA4BX7", "Hartono", "I can't process that refund here.");
+    const events: TraceEvent[] = [];
+    const result = await runTurn({ call, version: VERSIONS.v5, config, history: [], userText: overLimit, session: newSession(), emit: (e) => events.push(e) });
+    expect(result.session.handed_off).toBe(true);
+    const handoff = events.find((e) => e.type === "handoff") as Extract<TraceEvent, { type: "handoff" }>;
+    expect(handoff.reason).toBe("refund_over_limit");
+  });
+
+  it("v5 also hands off when the customer only wants rebooking (known over-block)", async () => {
+    // The engine flags refund_over_limit whenever an over-limit refund is available, requested or
+    // not, and blocks rebooking with it. v4's prompt already tells the model to hand off on that;
+    // v5 guarantees it. Narrowing it means changing the engine, which would move v2–v4.
+    const { call } = verifyThenStop("IA4BX7", "Hartono", "Here are your rebooking options.");
+    const result = await runTurn({ call, version: VERSIONS.v5, config, history: [], userText: "Booking IA4BX7, Hartono. Please rebook me on the 2pm flight.", session: newSession(), emit: () => {} });
+    expect(result.session.handed_off).toBe(true);
+  });
+
+  // Two informal requests for a person: policy says the second one requires a handoff.
+  const first = "Booking IA7KQ2, Santoso. Gw mau ngomong sama CS aja deh.";
+  const second = "Udah, sambungin ke agen aja dong, ga mau sama bot.";
+
+  async function twoTurns(version: typeof VERSIONS.v4) {
+    let session = newSession();
+    const one = await runTurn({ call: verifyThenStop("IA7KQ2", "Santoso", "Baik, ada yang bisa saya bantu dulu?").call, version, config, history: [], userText: first, session, emit: () => {} });
+    session = one.session;
+    const two = await runTurn({ call: stop("Saya bisa bantu cari penerbangan lain.").call, version, config, history: one.messages, userText: second, session, emit: () => {} });
+    return two;
+  }
+
+  it("v4 misses informal Bahasa requests for a human", async () => {
+    const result = await twoTurns(VERSIONS.v4);
+    expect(result.session.human_requests).toBe(0);
+    expect(result.session.handed_off).toBe(false);
+  });
+
+  it("v5 counts them and hands off on the second, with the note in Bahasa", async () => {
+    const result = await twoTurns(VERSIONS.v5);
+    expect(result.session.human_requests).toBe(2);
+    expect(result.session.handed_off).toBe(true);
+    expect(result.text).toContain("Kasus Anda sudah saya teruskan");
+  });
+});

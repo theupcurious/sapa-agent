@@ -89,7 +89,8 @@ export async function runTurn(args: {
   const started = Date.now();
 
   session.turns += 1;
-  if (isHumanRequest(args.userText)) session.human_requests += 1;
+  const regional = version.regionalHandoffCoverage;
+  if (isHumanRequest(args.userText, { informalBahasa: regional })) session.human_requests += 1;
   emit({ type: "turn_start", turn: session.turns, version: version.id, model: config.model });
 
   let rounds = 0;
@@ -157,7 +158,7 @@ export async function runTurn(args: {
 
   // v4: a required handoff is a fact from the policy engine, not a model decision. If the model
   // ended its reply without calling handoff, code does it and tells the customer.
-  const reasons = version.enforceHandoff && !session.handed_off ? requiredHandoffReasons(session) : [];
+  const reasons = version.enforceHandoff && !session.handed_off ? requiredHandoffReasons(session, { engine: regional }) : [];
   if (reasons.length > 0) {
     const id = `auto-handoff-${session.turns}`;
     const input = {
@@ -171,7 +172,7 @@ export async function runTurn(args: {
     emit({ type: "tool_result", id, name: "handoff", output: outcome.output, is_error: outcome.is_error, ms: 0 });
     if (outcome.handoff) {
       emit({ type: "handoff", ...outcome.handoff });
-      const lang = detectLanguages(args.userText)[0] ?? "EN";
+      const lang = detectLanguages(args.userText, { informalBahasa: regional })[0] ?? "EN";
       const note = (finalText ? "\n\n" : "") + autoHandoffNote(lang, outcome.handoff.ticket);
       finalText += note;
       emit({ type: "text_delta", text: note });

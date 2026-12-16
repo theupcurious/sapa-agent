@@ -44,4 +44,6 @@ next-env.d.ts
 # local
 .claude/
 sapa-spec.md
-evals/results/*.partial.json
+evals/results/**/*.partial.json
+# Re-graded copies of saved runs (npm run rejudge): regenerate rather than commit.
+evals/results/**/*.rejudged-*.json

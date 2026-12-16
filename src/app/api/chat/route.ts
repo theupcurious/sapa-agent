@@ -40,7 +40,7 @@ export async function POST(req: Request) {
   if (session.turns >= LIMITS.MAX_TURNS) {
     return Response.json({ error: `This demo conversation reached ${LIMITS.MAX_TURNS} turns. Start a new one.` }, { status: 429 });
   }
-  const versionId = parsed.data.version && isVersionId(parsed.data.version) ? parsed.data.version : "v4";
+  const versionId = parsed.data.version && isVersionId(parsed.data.version) ? parsed.data.version : "v5";
   const version = VERSIONS[versionId];
 
   const encoder = new TextEncoder();

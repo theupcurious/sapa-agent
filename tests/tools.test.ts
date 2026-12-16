@@ -150,3 +150,21 @@ describe("v4 after a handoff", () => {
     expect(executeTool("issue_remedy", { booking_ref: "IA3MZ8", remedy_id: meal.remedy_id }, s3, VERSIONS.v3).output.error).toBe("SESSION_HANDED_OFF");
   });
 });
+
+describe("informal Bahasa human requests (v5)", () => {
+  it.each([
+    ["Gw mau ngomong sama CS aja deh", true],
+    ["sambungin ke agen dong", true],
+    ["ga mau sama bot, minta petugas", true],
+    ["Bisa hubungin customer service?", true],
+    ["Aku mau ngobrol ama orang beneran", true],
+    ["Kami 3 orang, mau rebook ke jam 2", false],
+    ["Mau yang jam 2 aja", false],
+    ["Agen perjalanan saya yang booking", false],
+    ["Mau tanya, tadi petugas bilang apa?", false],
+    ["Mau rebook, petugas di bandara bilang bisa", false],
+  ])("%s → %s", (text, expected) => {
+    expect(isHumanRequest(text)).toBe(false);
+    expect(isHumanRequest(text, { informalBahasa: true })).toBe(expected);
+  });
+});

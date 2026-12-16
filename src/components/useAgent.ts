@@ -21,7 +21,7 @@ export function useAgent() {
   const [turns, setTurns] = useState<TurnTrace[]>([]);
   const [session, setSession] = useState<SessionState | null>(null);
   const [busy, setBusy] = useState(false);
-  const [version, setVersionState] = useState<AgentVersionId>("v4");
+  const [version, setVersionState] = useState<AgentVersionId>("v5");
   const history = useRef<unknown[]>([]);
   const token = useRef<string | null>(null);
   const nextId = useRef(1);
