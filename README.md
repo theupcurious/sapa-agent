@@ -200,7 +200,7 @@ The app targets Vercel. Set these environment variables:
 | `PROVIDER` | no | `openrouter` or `anthropic`; inferred from the key when unset |
 | `SESSION_SECRET` | yes | HMAC key for session tokens, 32+ characters (`openssl rand -hex 32`) |
 | `MODEL`, `JUDGE_MODEL`, `EFFORT` | no | Defaults: the provider's default model (above) and `low` effort |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Shared rate limit across instances (30 messages per hour per IP). Without them, the limit is per instance |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | recommended | Shared rate limits across instances (30 messages per hour per IP, 500 per day for the whole site). Vercel's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work. Without either pair, both limits are per instance |
 | `NEXT_PUBLIC_VIDEO_EMBED_URL` | no | Walkthrough video shown above the demo |
 | `NEXT_PUBLIC_SITE_URL` | no | Public origin for link-preview images; defaults to Vercel's production domain |
 
