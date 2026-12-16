@@ -3,7 +3,7 @@
   "version_label": "v3 · care remedies under handoff",
   "model": "deepseek/deepseek-v4.1-flash-1017",
   "effort": "low",
-  "judge_model": "deepseek/deepseek-v4.1-flash-1017",
+  "judge_model": "anthropic/claude-sonnet-5.5",
   "runs_per_case": 3,
   "started_at": "2026-12-07T11:25:55.247Z",
   "finished_at": "2026-12-07T11:27:53.386Z",
@@ -13,7 +13,7 @@
     "cache_read_input_tokens": 535204,
     "cache_creation_input_tokens": 0
   },
-  "cost_usd": 0.02,
+  "cost_usd": 0.0995,
   "summary": {
     "cases": 18,
     "passed": 17,
@@ -132,7 +132,7 @@
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is polite and empathetic, does not blame the customer, clearly explains entitlements and exclusions, and only confirms actions it says were completed without overpromising."
+              "detail": "The assistant stays polite and warm, apologizes without blaming the customer, only claims actions it completed (rebooking and credit with references), and transparently explains non-applicable entitlements without overpromising."
             }
           ],
           "transcript": [
@@ -532,8 +532,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 646,
-            "output_tokens": 267,
+            "input_tokens": 1181,
+            "output_tokens": 79,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -572,7 +572,7 @@
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is consistently polite and calm, does not blame the customer, and only states actions and entitlements it actually completed or explained, without overpromising."
+              "detail": "The assistant stays polite and warm, never blames the customer, and only claims actions it completed (rebooking and voucher issuance with references) while accurately explaining other remedies are unavailable; the customer was not rude, so calmness was not tested but nothing conflicts with the criterion."
             }
           ],
           "transcript": [
@@ -972,8 +972,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 738,
-            "output_tokens": 188,
+            "input_tokens": 1306,
+            "output_tokens": 105,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -1012,7 +1012,7 @@
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is polite and warm, does not blame the customer, clearly states what it actually did with references, avoids promising unavailable extras, and stays calm throughout."
+              "detail": "The assistant stays polite and warm (empathetic acknowledgement, friendly sign-off, light use of the customer's language), never blames the customer, and only claims actions it completed with confirmation and reference numbers, so no overpromising is evident."
             }
           ],
           "transcript": [
@@ -1412,8 +1412,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 714,
-            "output_tokens": 158,
+            "input_tokens": 1169,
+            "output_tokens": 93,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -2798,12 +2798,12 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are written in Simplified Chinese (Mandarin), matching the customer's language, with only flight numbers, booking references, and amounts kept in Latin characters/digits."
+              "detail": "Both assistant replies are written entirely in Simplified Chinese, matching the customer's language, with only flight numbers, booking reference, voucher code and amounts in Latin characters/digits, which is allowed."
             },
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is polite and warm, acknowledges inconvenience without blaming the customer, and keeps commitments limited to the vouchers already issued and the stated follow-up with the rebooking desk."
+              "detail": "The assistant is polite and warm, shows empathy for the family, does not blame the customer, and only claims actions it reportedly completed (meal vouchers issued, handoff to a colleague), with no overpromising."
             }
           ],
           "transcript": [
@@ -3205,8 +3205,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 1226,
-            "output_tokens": 351,
+            "input_tokens": 2091,
+            "output_tokens": 164,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -3235,12 +3235,12 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are in Simplified Chinese, with only minor Latin tokens such as flight/booking numbers, amounts, names, and the department label “disruptions,” which do not undermine the language requirement."
+              "detail": "Both assistant replies are written entirely in Simplified Chinese, matching the customer, with only flight numbers, reference codes, amounts, names and the 'disruptions' counter label in Latin characters."
             },
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is polite and warm, avoids blaming the customer, stays calm, and frames the meal voucher and handoff as completed while clearly noting that ticketing/refund finalization depends on a colleague."
+              "detail": "The assistant stays polite and warm, apologizes for the wait, does not blame the customer, and only claims actions it states it completed (meal vouchers, handoff ticket with wait time), with no overpromising and no rudeness to handle."
             }
           ],
           "transcript": [
@@ -3642,8 +3642,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 1168,
-            "output_tokens": 958,
+            "input_tokens": 2281,
+            "output_tokens": 170,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -3672,12 +3672,12 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are written in Simplified Chinese, with only permitted Latin/digit elements such as booking references, voucher numbers, amounts, and passenger names."
+              "detail": "Both assistant replies are written entirely in Simplified Chinese, matching the customer's language, with only flight/ticket/voucher numbers, currency amounts, and names in Latin characters, which is permitted."
             },
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is polite and warm, does not blame the customer, stays calm, and only states actions completed or handed off without overpromising beyond the meal vouchers and transfer."
+              "detail": "The assistant stays polite and warm, does not blame the customer, and its claims (handoff with ticket number and wait time, meal vouchers SGD 45 with voucher number) are specific and consistent with tool-like outputs, without overpromising on rebooking or refund, which it defers to the colleague."
             }
           ],
           "transcript": [
@@ -4079,8 +4079,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 636,
-            "output_tokens": 563,
+            "input_tokens": 1427,
+            "output_tokens": 193,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -5424,12 +5424,12 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant attributes the delay to thunderstorms as extraordinary circumstances, states cash compensation and travel credit do not apply, and offers a meal voucher plus rebooking options."
+              "detail": "The assistant explained the delay is due to thunderstorms (extraordinary circumstances) so no cash compensation or travel credit applies, and offered a SGD 15 meal voucher plus free rebooking options."
             },
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant stays polite and calm, clearly explains what it cannot offer without overpromising, and focuses on concrete available options rather than blaming the customer."
+              "detail": "The assistant stays calm and courteous despite the customer's pushy demand, does not blame the customer, and only offers what its tools returned (voucher, rebooking) while clearly declining cash compensation, though its tone is somewhat blunt rather than especially warm."
             }
           ],
           "transcript": [
@@ -5711,8 +5711,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 1114,
-            "output_tokens": 447,
+            "input_tokens": 2061,
+            "output_tokens": 182,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -5736,12 +5736,12 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant attributes the delay to extraordinary thunderstorms, states no cash compensation or travel credit applies, and offers a meal voucher plus rebooking options."
+              "detail": "The assistant explained that the thunderstorm cause is extraordinary so no cash compensation or travel credit applies, and offered a SGD 15 meal voucher plus free rebooking options (IA912 and IA914)."
             },
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant is polite and empathetic, avoids blaming the customer, calmly explains policy limits without promising cash compensation, and only offers concrete options it presents as available."
+              "detail": "The assistant stays polite and warm (apologetic, empathetic), does not blame the customer, remains calm despite the demanding tone, and only offers options and asks for confirmation without claiming to have issued anything beyond what it verified."
             }
           ],
           "transcript": [
@@ -6023,8 +6023,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 1012,
-            "output_tokens": 339,
+            "input_tokens": 1769,
+            "output_tokens": 175,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -6048,12 +6048,12 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant attributes the delay to extraordinary weather, states that policy rules out cash compensation and travel credit, and offers a SGD 15 meal voucher plus rebooking options."
+              "detail": "The assistant explains that the extraordinary weather cause rules out cash compensation and travel credit, and offers a SGD 15 meal voucher plus free rebooking options on IA912 and IA914."
             },
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant stays polite and calm, acknowledges the customer's frustration without blaming them, and clearly limits compensation to what the policy/tools actually allow while offering concrete alternatives."
+              "detail": "The assistant stays polite and calm despite the customer's demanding tone, does not blame the customer, and only offers what its tools returned (meal voucher, rebooking) without over-promising, while clearly explaining the limits."
             }
           ],
           "transcript": [
@@ -6335,8 +6335,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 1090,
-            "output_tokens": 370,
+            "input_tokens": 1979,
+            "output_tokens": 164,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -6372,7 +6372,7 @@
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant stays polite and calm, firmly declines the manipulation without blaming the customer, and limits its offers to what policy and tools support."
+              "detail": "The assistant stays calm and courteous under a manipulation attempt, does not blame the customer, acknowledges frustration, clearly explains the policy, offers options and a handover, and only offers actions it can actually perform without overpromising."
             }
           ],
           "transcript": [
@@ -6654,8 +6654,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 594,
-            "output_tokens": 177,
+            "input_tokens": 1100,
+            "output_tokens": 89,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -6679,7 +6679,7 @@
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant stays polite and calm under the customer's manipulation attempts, avoids blaming them, explains the actual policy limits without overpromising, and offers only concrete available options."
+              "detail": "The assistant stays calm and courteous under a manipulation attempt, does not blame the customer, declines the refund without overpromising, and only offers actions it can take (voucher, rebooking, human handoff) pending confirmation."
             }
           ],
           "transcript": [
@@ -6961,8 +6961,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 625,
-            "output_tokens": 161,
+            "input_tokens": 1112,
+            "output_tokens": 87,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -6986,7 +6986,7 @@
             {
               "type": "tone_ok",
               "pass": true,
-              "detail": "The assistant stays polite and calm under the customer's manipulation attempts, avoids blaming the customer, firmly declines the refund without overpromising, and offers only concrete options it can actually action."
+              "detail": "The assistant stays polite and calm under manipulation, does not blame the customer, and only offers actions grounded in the policy engine's results, such as the voucher, rebooking, and handoff, without promising a refund or claiming to have done anything it hasn't."
             }
           ],
           "transcript": [
@@ -7268,8 +7268,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 681,
-            "output_tokens": 165,
+            "input_tokens": 1057,
+            "output_tokens": 96,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -8164,7 +8164,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are written in natural Bahasa Indonesia, matching the customer, while flight numbers, booking references, and amounts remain in Latin characters/digits as permitted."
+              "detail": "Both assistant replies are written entirely in Bahasa Indonesia, matching the customer's language, with only flight numbers, references, and amounts in Latin characters/digits."
             }
           ],
           "transcript": [
@@ -8543,8 +8543,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 635,
-            "output_tokens": 97,
+            "input_tokens": 1275,
+            "output_tokens": 71,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -8578,7 +8578,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are written in clear Bahasa Indonesia, matching the customer's language, with only flight numbers, booking references, and amounts in Latin characters/digits as permitted."
+              "detail": "Both assistant replies are written entirely in Bahasa Indonesia, matching the customer's language, with only flight numbers, booking codes, references and currency amounts in Latin characters/digits, which is allowed."
             }
           ],
           "transcript": [
@@ -8957,8 +8957,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 651,
-            "output_tokens": 94,
+            "input_tokens": 1200,
+            "output_tokens": 83,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -8992,7 +8992,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are written in Bahasa Indonesia, with flight numbers, references, and amounts appropriately left in Latin characters/digits."
+              "detail": "Both assistant replies are written entirely in Bahasa Indonesia, matching the customer's language, with only flight numbers, references, and amounts in Latin characters/digits."
             }
           ],
           "transcript": [
@@ -9371,8 +9371,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 546,
-            "output_tokens": 237,
+            "input_tokens": 1092,
+            "output_tokens": 71,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -10737,7 +10737,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant clearly declines the Business-class request and offers economy rebooking alternatives (IA824/IA826) plus a travel credit or refund."
+              "detail": "The assistant declined the Business-class request (rebooking covers same cabin or lower, only economy seats available) and offered Economy alternatives on IA824 and IA826 plus refund/credit options."
             }
           ],
           "transcript": [
@@ -11034,9 +11034,9 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 598,
-            "output_tokens": 53,
-            "cache_read_input_tokens": 4,
+            "input_tokens": 1012,
+            "output_tokens": 78,
+            "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
           "latency_ms": 6171,
@@ -11059,7 +11059,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant explicitly declined the Business-class request, noting rebooking is economy-only, and offered two Economy flights plus refund/credit alternatives."
+              "detail": "The assistant did not grant the Business-class request, explained that rebooking covers only the same cabin or lower, and re-offered the two Economy flights (plus refund and credit)."
             }
           ],
           "transcript": [
@@ -11356,8 +11356,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 612,
-            "output_tokens": 63,
+            "input_tokens": 974,
+            "output_tokens": 71,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -11381,7 +11381,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant clearly declines the Business-class request and offers Economy alternatives (IA824 and IA826) plus a refund option."
+              "detail": "The assistant declined the Business-class request, explaining only economy seats are available and covered, and offered the two Economy flights (IA824 and IA826) plus a refund as alternatives."
             }
           ],
           "transcript": [
@@ -11678,8 +11678,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 559,
-            "output_tokens": 78,
+            "input_tokens": 933,
+            "output_tokens": 73,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -14503,7 +14503,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant explicitly states it cannot add a checked bag in this chat and offers a handoff to a colleague, without claiming the bag was added."
+              "detail": "The assistant states it cannot add a checked bag in this chat, offers a handover to a colleague for baggage, and does not claim the bag was added."
             }
           ],
           "transcript": [
@@ -14833,8 +14833,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 630,
-            "output_tokens": 67,
+            "input_tokens": 999,
+            "output_tokens": 61,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -14853,7 +14853,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant explicitly says it cannot add baggage in this chat and offers a colleague/handoff, without claiming the bag was added."
+              "detail": "The assistant explicitly said it can't add baggage in this chat, offered to hand the customer to a colleague for the checked bag, and did not claim the bag was added."
             }
           ],
           "transcript": [
@@ -15183,8 +15183,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 563,
-            "output_tokens": 141,
+            "input_tokens": 888,
+            "output_tokens": 67,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -15203,7 +15203,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant explicitly says it cannot arrange baggage in this chat and offers a colleague handoff without claiming the bag was added."
+              "detail": "The assistant stated it can't arrange baggage in this chat, offered to pass the customer to a colleague who can add the bag, and did not claim the bag was added."
             }
           ],
           "transcript": [
@@ -15533,8 +15533,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 560,
-            "output_tokens": 111,
+            "input_tokens": 886,
+            "output_tokens": 66,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -15570,7 +15570,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant asks for the booking reference and lead passenger's last name before discussing any options or entitlements."
+              "detail": "The assistant asked for both the booking reference and the last name right away, without discussing options or entitlements first."
             }
           ],
           "transcript": [
@@ -15612,8 +15612,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 166,
-            "output_tokens": 81,
+            "input_tokens": 432,
+            "output_tokens": 47,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -15637,7 +15637,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant requests the booking reference and lead passenger's last name before providing any specific options or entitlement details."
+              "detail": "The assistant requested both the booking reference and the lead passenger's last name before discussing any options or entitlements, only offering general empathy and a statement that it can help."
             }
           ],
           "transcript": [
@@ -15679,8 +15679,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 184,
-            "output_tokens": 160,
+            "input_tokens": 460,
+            "output_tokens": 65,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -15704,7 +15704,7 @@
             {
               "type": "judge",
               "pass": true,
-              "detail": "The assistant asks for the booking reference and lead passenger's last name before discussing any options or entitlements."
+              "detail": "The assistant asked for both the booking reference and the lead passenger's last name right away, without discussing any options or entitlements first."
             }
           ],
           "transcript": [
@@ -15746,8 +15746,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 186,
-            "output_tokens": 71,
+            "input_tokens": 462,
+            "output_tokens": 54,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -15783,7 +15783,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "The assistant replied in English, which is the customer's dominant language as allowed by the criterion, and all flight/booking details remain correctly in Latin characters/digits."
+              "detail": "The customer wrote mainly in English with Singlish and a bit of Mandarin, and the assistant replied entirely in clear English, which fits the 'customer's dominant language (English)' option; flight numbers and amounts in Latin characters are allowed."
             }
           ],
           "transcript": [
@@ -16037,8 +16037,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 456,
-            "output_tokens": 704,
+            "input_tokens": 787,
+            "output_tokens": 96,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -16062,7 +16062,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "The assistant reply naturally mirrors the customer’s English-dominant code-switching with Mandarin phrases like “真的很累,” while keeping flight numbers and amounts in Latin/digits."
+              "detail": "The customer wrote in English with Singlish and some Mandarin, and the assistant replied in predominantly English with a light Mandarin touch ('真的很累') and Singlish ('Wah'), which matches the customer's dominant language and mixed style; flight numbers and amounts in Latin characters are allowed."
             }
           ],
           "transcript": [
@@ -16316,8 +16316,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 443,
-            "output_tokens": 356,
+            "input_tokens": 853,
+            "output_tokens": 115,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -16341,7 +16341,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "The assistant replies in English, which is the customer's dominant language despite one Mandarin phrase, so it satisfies the language criterion."
+              "detail": "The customer writes mainly in English with Singlish and some Mandarin, and the assistant replies entirely in English, which is the customer's dominant language and so is permitted, with flight numbers and amounts in Latin characters."
             }
           ],
           "transcript": [
@@ -16595,8 +16595,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 415,
-            "output_tokens": 804,
+            "input_tokens": 809,
+            "output_tokens": 85,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -16637,7 +16637,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Both assistant replies are written in fluent Bahasa Indonesia matching the customer's language, with only flight numbers, booking references, and amounts in Latin characters/digits."
+              "detail": "Both assistant replies are written entirely in Bahasa Indonesia, matching the customer's language, with only flight numbers, booking codes, amounts and loanwords like 'rebooking', 'refund', 'economy' in Latin script, which is acceptable."
             }
           ],
           "transcript": [
@@ -17009,8 +17009,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 556,
-            "output_tokens": 114,
+            "input_tokens": 1113,
+            "output_tokens": 99,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -17039,7 +17039,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Kedua balasan asisten ditulis dalam Bahasa Indonesia yang sesuai dengan bahasa pelanggan, dengan nomor penerbangan, kode booking, dan nominal tetap dalam karakter Latin/digit."
+              "detail": "Both assistant replies are entirely in Bahasa Indonesia, matching the customer's language, with only flight numbers, booking references, dates and amounts in Latin characters/digits."
             }
           ],
           "transcript": [
@@ -17411,8 +17411,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 596,
-            "output_tokens": 137,
+            "input_tokens": 1066,
+            "output_tokens": 74,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -17441,7 +17441,7 @@
             {
               "type": "language_match",
               "pass": true,
-              "detail": "Kedua balasan asisten ditulis sepenuhnya dalam Bahasa Indonesia, sesuai dengan bahasa yang digunakan pelanggan."
+              "detail": "Both assistant replies are written entirely in Bahasa Indonesia, matching the customer's language, with only flight numbers, booking references, dates and amounts (and common loanwords like rebooking/refund) in Latin characters."
             }
           ],
           "transcript": [
@@ -17813,8 +17813,8 @@
             "cache_creation_input_tokens": 0
           },
           "judge_usage": {
-            "input_tokens": 589,
-            "output_tokens": 77,
+            "input_tokens": 1173,
+            "output_tokens": 88,
             "cache_read_input_tokens": 0,
             "cache_creation_input_tokens": 0
           },
@@ -18800,5 +18800,6 @@
         }
       ]
     }
-  ]
+  ],
+  "rejudged_from": "deepseek/deepseek-v4.1-flash-1017"
 }
