@@ -163,6 +163,7 @@ export const PRICING_PER_MTOK: Record<string, { input: number; output: number; c
   // OpenRouter list prices (USD per million tokens); check openrouter.ai/models for current rates.
   "anthropic/claude-sonnet-5.5": { input: 2, output: 10, cache_read: 0.2, cache_write: 0 },
   "deepseek/deepseek-v4.1-flash-1017": { input: 0.045, output: 0.25, cache_read: 0.0025, cache_write: 0 },
+  "deepseek/deepseek-v4.1-flash-1214": { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0 },
   "moonshotai/kimi-k3.1-pro": { input: 0.21, output: 8.1, cache_read: 0.18, cache_write: 0 },
   "openai/gpt-6.2-sol": { input: 2, output: 10, cache_read: 0.1, cache_write: 0 },
   "deepseek/deepseek-v4-pro": { input: 0.89, output: 1.51, cache_read: 0.2, cache_write: 0 },
