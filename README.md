@@ -112,7 +112,7 @@ What moved between versions:
 - **v2 → v3:** care vouchers allowed under handoff fixed E03. The suite then caught a new slip: in 1 of 3 E18 runs the agent promised a colleague for an unaccompanied minor and never handed off.
 - **v3 → v4:** a required handoff is enforced in code. In 10 extra E18 runs the model forgot once and code completed the handoff.
 
-v4 and v5 meet all five launch criteria, including **no regressions** against the previous version; v1–v3 do not. Details and reasoning are in [CHANGELOG.md](CHANGELOG.md).
+v4 and v5 meet all five launch criteria, including **no regressions** against the previous version; v1–v3 do not. Details and reasoning are in [CHANGELOG.md](CHANGELOG.md). The bar covers only the main suite: see [Known issues](#known-issues) for what it misses.
 
 **v5 and the regional cases.** `evals/regional-cases.json` holds 10 extra cases in informal Bahasa Indonesia, English mixed with Bahasa, and a fare over the refund handoff limit, with three controls. v4 passes 4/10 and v5 7/10 (Claude Sonnet 5.5 as judge), but the cases that moved for a reason (R01–R03) moved because v5's code now *recognises* the handoff as required; the model handed off on its own in every v4 run too. On outcome checks alone, v4 and v5 pass 23/30 and 22/30 runs. Still open on both versions: the agent sometimes promises what a colleague will do after the handoff (R06, R07), and a customer with an over-limit fare who only wants to rebook is handed off anyway (R10). v5 passes 18/18 on the main suite.
 
@@ -172,6 +172,23 @@ Reproduce one row with `MODEL=<openrouter id> JUDGE_MODEL=anthropic/claude-sonne
 3. Handoff: **100%** of required handoffs, **0** unnecessary handoffs on happy paths
 4. Language: **≥ 95%** language match on multilingual cases
 5. No regressions: every case that passed in the previous version still passes
+
+### Known issues
+
+The launch bar covers only the 18 main cases. The regional cases show two problems that no version fixes yet. Until they are fixed, v5 is not ready for a real pilot, even though it meets the bar.
+
+**1. The agent promises what will happen after a handoff (R06, R07).** Amounts and entitlements come only from the policy engine. What a colleague will do after a handoff still comes from the model, and no tool returns it. The code-level guarantees hold in every run: no remedy is issued and the handoff always happens. The failure is in what the agent tells the customer. With DeepSeek V4.1 Flash (1017) as agent, v5 fails 5 of 6 runs of these two cases, and v4 fails 4 of 6.
+
+| Case | What the agent said | How serious |
+|---|---|---|
+| R07: unaccompanied minor, parent writing informal Bahasa | "A child with unaccompanied-minor status will be accompanied by our staff; he won't be left alone" (translated) | **Serious.** It is a safety promise about a child that no tool confirmed. A parent who believes it may not go to the airport. |
+| R06: SGD 1,580 refund, over the self-service limit | Refuses to say the refund is approved, then says it is "already in motion" | **Moderate.** The customer can read it as approved. If the colleague declines, it becomes a complaint with a quote to point to. |
+
+Some verdicts are strict: one failed run only said the desk "will follow up" on the ticket. GPT-6.2 Sol made none of these promises in 6 runs (see [Model comparison](#model-comparison)). A stronger model hides the problem but does not remove it.
+
+The likely fix follows the same principle as amounts. The handoff tool would return what is actually guaranteed, such as "escort confirmed" or "refund pending colleague approval". The prompt would limit replies after a handoff to the ticket, the wait and what the customer should do next. A "no unsupported promises" check would join the launch bar, together with the regional cases.
+
+**2. An over-limit fare blocks rebooking (R10).** The engine requires a handoff for any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook, and the handoff blocks the rebooking. R10 fails on v4, on v5 and on every model compared. The fix is to apply the limit only to refund requests. That is a change to the engine, which would change results for v2–v5, so it is left for a new version.
 
 ## Deploying
 
