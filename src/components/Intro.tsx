@@ -1,5 +1,6 @@
 "use client";
 
+import type { AgentVersionId } from "@/agent/types";
 import type { EvalData } from "@/lib/evalData";
 import { PRESETS, type Preset } from "@/lib/presets";
 import { VERSION_STORY } from "./VersionCard";
@@ -13,12 +14,14 @@ const POINTS = [
 /** Project-level framing shown above the demo until the visitor starts a conversation or hides it. */
 export function Intro({
   evals,
+  version,
   busy,
   onTry,
   onEvals,
   onHide,
 }: {
   evals: EvalData;
+  version: AgentVersionId;
   busy: boolean;
   onTry: (p: Preset) => void;
   onEvals: () => void;
@@ -68,36 +71,47 @@ export function Intro({
           </div>
         </div>
 
-        <EvalChart evals={evals} onEvals={onEvals} />
+        <VersionFailures evals={evals} version={version} onEvals={onEvals} />
       </div>
     </section>
   );
 }
 
-function EvalChart({ evals, onEvals }: { evals: EvalData; onEvals: () => void }) {
+/** Pass rates are nearly identical across versions; which case each one fails is the useful part. */
+function VersionFailures({ evals, version, onEvals }: { evals: EvalData; version: AgentVersionId; onEvals: () => void }) {
   const rows = evals.results;
   if (rows.length === 0) return null;
-  const latest = rows[rows.length - 1].version;
   return (
     <figure className="min-w-0 rounded-xl border border-line bg-canvas px-4 py-3">
       <figcaption className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-semibold text-fg">Eval cases passed, by agent version</span>
-        <span className="text-[11.5px] text-fg-subtle">all 3 runs must pass</span>
+        <span className="text-[13px] font-semibold text-fg">What each version got wrong</span>
+        <span className="shrink-0 text-[11.5px] text-fg-subtle">cases passed</span>
       </figcaption>
       <ul className="mt-2 space-y-1.5">
         {rows.map((r) => {
-          const isLatest = r.version === latest;
+          const failing = r.cases.filter((c) => !c.pass);
+          const current = r.version === version;
           return (
-            <li key={r.version} className="grid grid-cols-[1.75rem_10.5rem_minmax(0,1fr)_3rem] items-center gap-x-2.5">
-              <span className={`font-mono text-[12px] font-semibold ${isLatest ? "text-accent" : "text-fg-muted"}`}>{r.version}</span>
-              <span className={`truncate text-[12px] ${isLatest ? "text-fg" : "text-fg-muted"}`}>{VERSION_STORY[r.version].name}</span>
-              <div className="h-2 rounded-full bg-subtle" role="presentation">
-                <div
-                  className={`h-2 rounded-full ${isLatest ? "bg-accent" : "bg-line-strong"}`}
-                  style={{ width: `${Math.max(r.summary.pass_rate * 100, 2)}%` }}
-                />
-              </div>
-              <span className={`text-right font-mono text-[12.5px] tabular-nums ${isLatest ? "font-semibold text-fg" : "text-fg-muted"}`}>
+            <li key={r.version} className="grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-baseline gap-x-2 text-[12px]" title={VERSION_STORY[r.version].name}>
+              <span className={`font-mono font-semibold ${current ? "text-accent" : "text-fg-muted"}`}>{r.version}</span>
+              {failing.length === 0 ? (
+                <span className="text-ok">✓ Every case passes</span>
+              ) : (
+                <ul className="min-w-0">
+                  {failing.map((c) => (
+                    <li key={c.id} className="text-fg">
+                      <span aria-label="Failed" className="text-bad">
+                        ✗
+                      </span>{" "}
+                      {c.title}{" "}
+                      <span className="whitespace-nowrap text-fg-subtle">
+                        ({c.runs.filter((x) => !x.pass).length} of {c.runs.length} runs)
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <span className="font-mono tabular-nums text-fg-muted">
                 {r.summary.passed}/{r.summary.cases}
               </span>
             </li>

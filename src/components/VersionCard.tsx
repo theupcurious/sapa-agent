@@ -75,35 +75,42 @@ export function VersionCard({
   const preset = PRESETS.find((p) => p.id === s.tryPreset)!;
   const result = evals.results.find((r) => r.version === version);
   return (
-    <div className="border-b border-line bg-canvas px-4 py-3">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <details className="group border-b border-line bg-canvas">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="rounded-md bg-accent px-1.5 py-0.5 font-mono text-[11px] font-semibold text-white">{version}</span>
         <span className="text-[13.5px] font-semibold text-fg">{s.name}</span>
         <Pill tone={s.verdictTone}>{s.verdictLabel}</Pill>
-        {result && (
-          <button onClick={onCompare} className="ml-auto text-[12px] text-fg-subtle hover:text-accent" title="Compare all versions in Evals">
-            {pct(result.summary.pass_rate)} of eval cases pass · compare →
+        <span className="ml-auto flex items-center gap-1.5 text-[12px] text-fg-subtle group-hover:text-fg">
+          About this version
+          <svg aria-hidden viewBox="0 0 12 12" className="h-3 w-3 transition group-open:rotate-90">
+            <path d="M4 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+        </span>
+      </summary>
+      <div className="px-4 pb-3">
+        <p className="text-[12.5px] leading-relaxed text-fg-muted">
+          {s.how} <span className="text-fg">{s.verdict}</span>
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-subtle">
+          <button
+            disabled={busy}
+            onClick={() => onTry(preset)}
+            className="rounded-md border border-line-strong bg-surface px-2 py-0.5 font-medium text-fg transition hover:border-accent hover:text-accent disabled:opacity-50"
+          >
+            Try {preset.label} →
           </button>
-        )}
+          {s.tryThen && (
+            <span>
+              then tap <span className="font-medium text-fg-muted">“{s.tryThen}”</span>
+            </span>
+          )}
+          {result && (
+            <button onClick={onCompare} className="ml-auto hover:text-accent" title="Compare all versions in Evals">
+              {pct(result.summary.pass_rate)} of eval cases pass · compare →
+            </button>
+          )}
+        </div>
       </div>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-fg-muted">
-        {s.how} <span className="text-fg">{s.verdict}</span>
-      </p>
-      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-fg-subtle">
-        <button
-          disabled={busy}
-          onClick={() => onTry(preset)}
-          className="rounded-md border border-line-strong bg-surface px-2 py-0.5 font-medium text-fg transition hover:border-accent hover:text-accent disabled:opacity-50"
-        >
-          Try {preset.label} →
-        </button>
-        {s.tryThen && (
-          <span>
-            then tap <span className="font-medium text-fg-muted">“{s.tryThen}”</span>
-          </span>
-        )}
-        <span className="hidden sm:inline">· switch versions in the top bar to compare</span>
-      </div>
-    </div>
+    </details>
   );
 }

@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { AgentVersionId } from "@/agent/types";
 import type { EvalData } from "@/lib/evalData";
 import type { Preset } from "@/lib/presets";
-import { Chat } from "./Chat";
+import { Chat, type Replay } from "./Chat";
 import { EvalsView } from "./EvalsView";
 import { Intro } from "./Intro";
 import { LaunchView } from "./LaunchView";
@@ -45,12 +45,14 @@ const VERSIONS = (["v1", "v2", "v3", "v4", "v5"] as const).map((id) => ({ id, hi
 
 function AppBar({
   version,
+  busy,
   onVersion,
   repoUrl,
   videoUrl,
   onAbout,
 }: {
   version: AgentVersionId;
+  busy: boolean;
   onVersion: (v: AgentVersionId) => void;
   repoUrl: string;
   videoUrl?: string;
@@ -75,8 +77,9 @@ function AppBar({
               role="radio"
               aria-checked={version === v.id}
               title={v.hint}
+              disabled={busy}
               onClick={() => onVersion(v.id)}
-              className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition ${
+              className={`rounded-md px-2.5 py-1 text-[12px] font-medium transition disabled:cursor-not-allowed ${
                 version === v.id ? "bg-surface text-fg shadow-panel ring-1 ring-line" : "text-fg-subtle hover:text-fg"
               }`}
             >
@@ -109,19 +112,37 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
   const agent = useAgent();
   const [tab, setTab] = useState<Tab>("Policies");
   const [picked, setPicked] = useState<Preset | null>(null);
+  // The conversation a version switch just cleared, offered again on the new version.
+  const [replay, setReplay] = useState<Replay | null>(null);
   const introHidden = useSyncExternalStore(subscribeIntro, readIntroHidden, () => false);
   const [aboutOpen, setAboutOpen] = useState(false);
-  const showIntro = aboutOpen || (!introHidden && agent.turns.length === 0);
+  const showIntro = aboutOpen || (!introHidden && agent.turns.length === 0 && !replay);
   const send = (text: string) => {
     setAboutOpen(false);
+    setReplay(null);
     setTab("Trace");
     void agent.send(text);
   };
   const runPreset = (p: Preset) => {
     agent.reset();
-    setAboutOpen(false);
     setPicked(p);
     send(p.opening);
+  };
+  const switchVersion = (v: AgentVersionId) => {
+    if (v === agent.version) return;
+    if (agent.turns.length > 0) setReplay({ preset: picked, text: agent.turns[0].userText });
+    setPicked(null);
+    agent.setVersion(v);
+  };
+  const runReplay = () => {
+    if (!replay) return;
+    agent.reset();
+    setPicked(replay.preset);
+    send(replay.text);
+  };
+  const newChat = () => {
+    agent.reset();
+    setPicked(null);
   };
   const guardrailCount = agent.turns.flatMap((t) => t.events).filter((e) => e.type === "guardrail").length;
 
@@ -129,7 +150,8 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       <AppBar
         version={agent.version}
-        onVersion={agent.setVersion}
+        busy={agent.busy}
+        onVersion={switchVersion}
         repoUrl={repoUrl}
         videoUrl={videoUrl}
         onAbout={showIntro ? undefined : () => setAboutOpen(true)}
@@ -137,6 +159,7 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
       {showIntro && (
         <Intro
           evals={evals}
+          version={agent.version}
           busy={agent.busy}
           onTry={runPreset}
           onEvals={() => setTab("Evals")}
@@ -149,7 +172,7 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
 
       <main className="grid flex-1 gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,3fr)_minmax(380px,2fr)]">
         <section className="order-2 flex min-h-[480px] flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel lg:order-1 lg:min-h-0">
-          <VersionCard version={agent.version} evals={evals} busy={agent.busy} onTry={runPreset} onCompare={() => setTab("Evals")} />
+          {!showIntro && <VersionCard version={agent.version} evals={evals} busy={agent.busy} onTry={runPreset} onCompare={() => setTab("Evals")} />}
           <div className="flex items-center justify-between border-b border-line px-4">
             <nav className="-mb-px flex gap-5" role="tablist">
               {TABS.map((t) => (
@@ -191,7 +214,9 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
             onSend={send}
             picked={picked}
             onPreset={runPreset}
-            onReset={agent.reset}
+            replay={replay}
+            onReplay={runReplay}
+            onReset={newChat}
             onShowTrace={() => setTab("Trace")}
           />
         </div>

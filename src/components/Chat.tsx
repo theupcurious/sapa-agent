@@ -137,6 +137,12 @@ function Bubble({ m, turn, onShowTrace }: { m: ChatMessage; turn?: TurnTrace; on
   );
 }
 
+/** An earlier conversation's opening message, and the preset it came from if any. */
+export interface Replay {
+  preset: Preset | null;
+  text: string;
+}
+
 export function Chat(props: {
   messages: ChatMessage[];
   turns: TurnTrace[];
@@ -147,6 +153,8 @@ export function Chat(props: {
   onShowTrace: () => void;
   picked: Preset | null;
   onPreset: (p: Preset) => void;
+  replay: Replay | null;
+  onReplay: () => void;
 }) {
   const [input, setInput] = useState("");
   const scroller = useRef<HTMLDivElement>(null);
@@ -213,7 +221,22 @@ export function Chat(props: {
           <AgentAvatar />
           <div className="max-w-[88%] rounded-2xl rounded-tl-md bg-subtle px-3.5 py-2 text-[14px] leading-relaxed text-fg">{GREETING}</div>
         </div>
-        {props.messages.length === 0 && (
+        {props.messages.length === 0 && props.replay && (
+          <div className="fade-in ml-[34px] rounded-lg border border-accent/30 bg-accent-soft px-3 py-2.5">
+            <p className="text-[12.5px] text-fg-muted">
+              You switched to <span className="font-medium text-fg">{props.version}</span>, so the chat was cleared.
+            </p>
+            {!props.replay.preset && <p className="mt-1 truncate text-[12.5px] text-fg">“{props.replay.text}”</p>}
+            <button
+              onClick={props.onReplay}
+              disabled={props.busy}
+              className="mt-2 rounded-lg bg-accent px-3 py-1.5 text-[13px] font-medium text-white transition hover:bg-accent-hover disabled:opacity-50"
+            >
+              Run {props.replay.preset ? props.replay.preset.label : "this message"} again on {props.version} →
+            </button>
+          </div>
+        )}
+        {props.messages.length === 0 && !props.replay && (
           <p className="pl-[34px] text-[12px] text-fg-subtle">
             Pick a scenario above, or try booking <span className="font-mono text-fg-muted">IA5HB1</span> (Wijaya) or{" "}
             <span className="font-mono text-fg-muted">IA2PX6</span> (Reyes). Policies lists every mock booking.

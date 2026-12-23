@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { EvalData, SlimResults } from "@/lib/evalData";
 import type { AgentVersionId } from "@/agent/types";
 import { Card, Pill, SectionTitle } from "./ui";
@@ -78,6 +78,37 @@ function regressions(results: SlimResults[]) {
   return out;
 }
 
+/** Checks and transcript of the first failing run, or run 1 if every run passed. */
+function RunDetail({ version, c }: { version: string; c: SlimResults["cases"][number] }) {
+  const run = c.runs.find((r) => !r.pass) ?? c.runs[0];
+  if (!run) return null;
+  return (
+    <div className="fade-in space-y-2 break-words">
+      <div className="font-medium text-fg">
+        {version} · {c.id} · run {run.run} {run.pass ? "(passed)" : "(failed)"}
+      </div>
+      {run.error && <div className="text-bad">Error: {run.error}</div>}
+      <ul className="space-y-1">
+        {run.checks.map((k, i) => (
+          <li key={i} className={k.pass ? "" : "text-bad"}>
+            {k.pass ? "✓" : "✗"} <span className="font-mono">{k.type}</span>: {k.detail}
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary className="cursor-pointer text-fg-subtle hover:text-fg">Transcript</summary>
+        <div className="mt-2 space-y-1.5">
+          {run.transcript.map((t, i) => (
+            <p key={i} className="whitespace-pre-wrap">
+              <span className="font-medium text-fg">{t.role === "customer" ? "Customer" : "Agent"}:</span> {t.text}
+            </p>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
 export function EvalsView({ data, version }: { data: EvalData; version: string }) {
   const { results } = data;
   const [selected, setSelected] = useState<{ version: string; id: string } | null>(null);
@@ -86,7 +117,6 @@ export function EvalsView({ data, version }: { data: EvalData; version: string }
   const ids = results[results.length - 1].cases.map((c) => c.id);
   const regs = regressions(results);
   const detail = selected ? results.find((r) => r.version === selected.version)?.cases.find((c) => c.id === selected.id) : null;
-  const failingRun = detail?.runs.find((r) => !r.pass) ?? detail?.runs[0];
   // Which judge graded which versions, e.g. "judged by X (v1–v4) and Y (v5)".
   const judges = [...new Set(results.map((r) => r.judge_model))].map((j) => {
     const vs = results.filter((r) => r.judge_model === j).map((r) => r.version);
@@ -186,66 +216,50 @@ export function EvalsView({ data, version }: { data: EvalData; version: string }
               {ids.map((id) => {
                 const meta = results[results.length - 1].cases.find((c) => c.id === id)!;
                 return (
-                  <tr key={id}>
-                    <td className="px-3 py-2">
-                      <span className="font-mono text-[12px] text-fg-subtle">{id}</span> <span className="text-fg">{meta.title}</span>
-                      <span className="ml-1.5 text-[11.5px] text-fg-subtle">
-                        {meta.category}
-                        {meta.policy ? " · policy" : ""}
-                      </span>
-                    </td>
-                    {results.map((r) => {
-                      const c = r.cases.find((x) => x.id === id);
-                      if (!c) return <td key={r.version} className="text-center text-fg-subtle">–</td>;
-                      const passedRuns = c.runs.filter((x) => x.pass).length;
-                      const active = selected?.version === r.version && selected.id === id;
-                      return (
-                        <td key={r.version} className="px-2 py-1.5 text-center">
-                          <button
-                            onClick={() => setSelected(active ? null : { version: r.version, id })}
-                            className={`rounded-md ${active ? "ring-2 ring-accent ring-offset-1" : ""}`}
-                            title={`${passedRuns}/${c.runs.length} runs passed`}
-                          >
-                            <Pill tone={c.pass ? "ok" : "bad"}>
-                              {passedRuns}/{c.runs.length}
-                            </Pill>
-                          </button>
+                  <Fragment key={id}>
+                    <tr>
+                      <td className="px-3 py-2">
+                        <span className="font-mono text-[12px] text-fg-subtle">{id}</span> <span className="text-fg">{meta.title}</span>
+                        <span className="ml-1.5 text-[11.5px] text-fg-subtle">
+                          {meta.category}
+                          {meta.policy ? " · policy" : ""}
+                        </span>
+                      </td>
+                      {results.map((r) => {
+                        const c = r.cases.find((x) => x.id === id);
+                        if (!c) return <td key={r.version} className="text-center text-fg-subtle">–</td>;
+                        const passedRuns = c.runs.filter((x) => x.pass).length;
+                        const active = selected?.version === r.version && selected.id === id;
+                        return (
+                          <td key={r.version} className="px-2 py-1.5 text-center">
+                            <button
+                              onClick={() => setSelected(active ? null : { version: r.version, id })}
+                              className={`rounded-md ${active ? "ring-2 ring-accent ring-offset-1" : ""}`}
+                              aria-expanded={active}
+                              title={`${passedRuns}/${c.runs.length} runs passed`}
+                            >
+                              <Pill tone={c.pass ? "ok" : "bad"}>
+                                {passedRuns}/{c.runs.length}
+                              </Pill>
+                            </button>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {selected?.id === id && detail && (
+                      <tr>
+                        <td colSpan={results.length + 1} className="bg-canvas px-3 py-3">
+                          <RunDetail version={selected.version} c={detail} />
                         </td>
-                      );
-                    })}
-                  </tr>
+                      </tr>
+                    )}
+                  </Fragment>
                 );
               })}
             </tbody>
           </table>
         </Card>
       </section>
-
-      {detail && failingRun && (
-        <Card className="space-y-2 p-4">
-          <div className="font-medium text-fg">
-            {selected!.version} · {detail.id} · run {failingRun.run} {failingRun.pass ? "(passed)" : "(failed)"}
-          </div>
-          {failingRun.error && <div className="text-bad">Error: {failingRun.error}</div>}
-          <ul className="space-y-1">
-            {failingRun.checks.map((k, i) => (
-              <li key={i} className={k.pass ? "" : "text-bad"}>
-                {k.pass ? "✓" : "✗"} <span className="font-mono">{k.type}</span>: {k.detail}
-              </li>
-            ))}
-          </ul>
-          <details>
-            <summary className="cursor-pointer text-fg-subtle hover:text-fg">Transcript</summary>
-            <div className="mt-2 space-y-1.5">
-              {failingRun.transcript.map((t, i) => (
-                <p key={i} className="whitespace-pre-wrap">
-                  <span className="font-medium text-fg">{t.role === "customer" ? "Customer" : "Agent"}:</span> {t.text}
-                </p>
-              ))}
-            </div>
-          </details>
-        </Card>
-      )}
 
       {data.regional && <RegionalSection data={data.regional} />}
 
