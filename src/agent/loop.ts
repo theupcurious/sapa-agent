@@ -4,9 +4,9 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { detectLanguages } from "@/lib/language";
-import { composeHandoffReply, defaultStatements, type ReplyLang, type StatementId } from "./handoffReply";
+import { composeHandoffReply, defaultStatements, handoffLanguage, transferNote, type ReplyLang, type StatementId } from "./handoffReply";
 import { checkRequest, readReport, removeUnsupported, rewriteInstruction, type Unsupported } from "./replyCheck";
-import { autoHandoffNote, endsInQuestion, executeTool, isHumanRequest, offersIn, requiredHandoffReasons, toolsFor } from "./tools";
+import { asksAboutCredit, autoHandoffNote, creditWanted, endsInQuestion, executeTool, isHumanRequest, offersIn, refundWish, requiredHandoffReasons, toolsFor } from "./tools";
 import type { Emit, SessionState, Usage } from "./types";
 import type { AgentVersion } from "./versions";
 
@@ -106,6 +106,7 @@ export async function runTurn(args: {
   session.turns += 1;
   const regional = version.regionalHandoffCoverage;
   if (isHumanRequest(args.userText, { informalBahasa: regional })) session.human_requests += 1;
+  if (version.overLimitRefundOnly) session.refund_requested = refundWish(args.userText) ?? session.refund_requested ?? false;
   emit({ type: "turn_start", turn: session.turns, version: version.id, model: config.model });
 
   let rounds = 0;
@@ -116,7 +117,7 @@ export async function runTurn(args: {
   // v6: the model's words are held back until the turn ends, because a handoff in this turn
   // replaces them. `reply` holds the statements it picked, `turnTexts` everything it wrote.
   const scripted = version.scriptedHandoffReplies;
-  const facts = { customerAsked: endsInQuestion(args.userText) };
+  const facts = { customerAsked: endsInQuestion(args.userText), creditWanted: creditWanted(args.userText, session) };
   const handedOffBefore = session.handed_off;
   const verifiedBefore = session.verified_ref !== null;
   const firstNew = messages.length;
@@ -243,7 +244,7 @@ export async function runTurn(args: {
 
   // v4: a required handoff is a fact from the policy engine, not a model decision. If the model
   // ended its reply without calling handoff, code does it and tells the customer.
-  const reasons = version.enforceHandoff && !session.handed_off ? requiredHandoffReasons(session, { engine: regional }) : [];
+  const reasons = version.enforceHandoff && !session.handed_off ? requiredHandoffReasons(session, { engine: regional, overLimitRefundOnly: version.overLimitRefundOnly }) : [];
   if (reasons.length > 0) {
     const id = `auto-handoff-${session.turns}`;
     const input = {
@@ -277,7 +278,7 @@ export async function runTurn(args: {
   if (scripted) {
     if (session.handed_off) {
       const withheld = turnTexts.join("\n\n");
-      const lang = reply?.lang ?? detectLanguages(args.userText, { informalBahasa: true })[0] ?? "EN";
+      const lang = handoffLanguage(reply?.lang, args.userText);
       const now = !handedOffBefore;
       finalText = composeHandoffReply({
         session,
@@ -286,7 +287,7 @@ export async function runTurn(args: {
         picked: reply?.statements.length ? reply.statements : now ? [] : defaultStatements(session),
         handoff: now
           ? {
-              reasons: [...new Set([...requiredHandoffReasons(session, { engine: true }), ...(handoffReason ? [handoffReason] : [])])],
+              reasons: [...new Set([...requiredHandoffReasons(session, { engine: true, overLimitRefundOnly: version.overLimitRefundOnly }), ...(handoffReason ? [handoffReason] : [])])],
               bookingIsNew: !verifiedBefore && session.verified_ref !== null,
             }
           : undefined,
@@ -312,7 +313,17 @@ export async function runTurn(args: {
           messages.push({ role: "assistant", content: finalText });
         }
       }
-      session.offered = [...new Set([...(session.offered ?? []), ...offersIn(finalText, session)])];
+      const offers = offersIn(finalText, session);
+      session.credit_asked = asksAboutCredit(finalText, session);
+      session.offered = [...new Set([...(session.offered ?? []), ...offers])];
+      // Added after the check and after reading the offers: these are code's words, not an offer.
+      const note = offers.includes("colleague") ? transferNote(session, detectLanguages(finalText, { informalBahasa: true })[0] ?? "EN") : null;
+      if (note) {
+        session.transfer_noted = true;
+        finalText = `${finalText}\n\n${note}`;
+        withoutTurnText(messages, firstNew);
+        messages.push({ role: "assistant", content: finalText });
+      }
     }
     emit({ type: "text_delta", text: finalText });
   }

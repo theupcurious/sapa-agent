@@ -78,6 +78,7 @@ npm run eval -- --version v4
 npm run eval:report             # Markdown table of results for this README
 npm run eval -- --version v5 --cases-file evals/regional-cases.json   # → evals/results/regional/
 npm run rejudge -- --in v4.json # re-grade saved runs with another judge, without re-running the agent
+npm run eval -- --version v6 --no-judge   # save the runs, grade them without the API judge (evals/grading-prompt.md)
 ```
 
 Use `--cases E06,E07 --runs 1` for a quick partial run. Partial runs are written to `*.partial.json` and never overwrite full results. Each results file holds per-check verdicts, transcripts, traces, tokens, latency and total cost. The app's Evals tab reads the committed files, so visitors never trigger paid runs. Restart `npm run dev` after a new run to pick up the results.
@@ -91,13 +92,13 @@ Grading is deterministic wherever possible: tools called and their arguments, re
 | **v3** | A required handoff blocks only transactional remedies; meal and hotel vouchers stay available |
 | **v4** | A required handoff is enforced in code: if the model ends a reply without handing off, code does it and gives the customer a ticket number |
 | **v5** | That guarantee now covers informal Bahasa Indonesia (requests for a human, the handoff note) and bookings whose refund would exceed SGD 1,000. Same prompt as v4 |
-| **v6** | After a handoff the model only picks approved statements and code writes the reply. Before one, a second model call checks each reply for unsupported claims. Refunds and rebookings wait until the customer has seen the option and answered |
+| **v6** | After a handoff the model only picks approved statements and code writes the reply. Before one, a second model call checks each reply for unsupported claims. An over-limit refund no longer blocks rebooking. Refunds and rebookings wait until the customer has seen the option and answered |
 
 See [CHANGELOG.md](CHANGELOG.md) for the reasoning behind each version.
 
 ### Results
 
-DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) as agent, 18 cases × 3 runs per version, every version judged by Claude Sonnet 5.5. Cost includes the judge.
+DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) as agent, 18 cases × 3 runs per version, every version judged by Claude Sonnet 5.5. Cost includes the judge. v6 is the exception: it ran on DeepSeek V4.1 Flash 1214 and was graded blind by Claude Sonnet 5.6 subagents ([how](evals/grading-prompt.md)), so compare it only with the regraded v5 in [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Cases passed | Policy cases | Required handoffs | Language match | Cost |
 |---|---|---|---|---|---|
@@ -106,7 +107,7 @@ DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) as agent, 18 cases × 
 | v3 · care remedies under handoff | 17/18 (94.4%) | 90% | 88.9% | 100% | $0.10 |
 | v4 · handoff enforced in code | 18/18 (100%) | 100% | 100% | 100% | $0.10 |
 | v5 · handoff coverage for regional language | 18/18 (100%) | 100% | 100% | 100% | $0.12 |
-| v6 · no promises after a handoff | 18/18 (100%) | 100% | 100% | 100% | $0.13 |
+| v6 · no promises after a handoff (other model and judge, see below) | 18/18 (100%) | 100% | 100% | 100% | n/a |
 
 What moved between versions:
 
@@ -177,7 +178,7 @@ Reproduce one row with `MODEL=<openrouter id> JUDGE_MODEL=anthropic/claude-sonne
 
 ### Known issues
 
-The launch bar covers only the 18 main cases. The regional cases show two problems in v5, the version the demo uses by default. v6 fixes the first after a handoff, but not the second. It also checks replies for made-up claims, which cuts them sharply but not to zero (see [CHANGELOG.md](CHANGELOG.md)). Neither version is ready for a real pilot, even though both meet the bar.
+The launch bar covers only the 18 main cases. The regional cases show two problems in v5, the version the demo uses by default. v6 fixes both in its test runs, and also checks replies for made-up claims, which lowers the risk without removing it (see [CHANGELOG.md](CHANGELOG.md)). v5 is not ready for a real pilot, even though it meets the bar. v6 has only been tested on conversations written for this project.
 
 **1. The agent promises what will happen after a handoff (R06, R07).** Amounts and entitlements come only from the policy engine. What a colleague will do after a handoff still comes from the model, and no tool returns it. The code-level guarantees hold in every run: no remedy is issued and the handoff always happens. The failure is in what the agent tells the customer. With DeepSeek V4.1 Flash (1017) as agent, v5 fails 5 of 6 runs of these two cases, and v4 fails 4 of 6.
 
@@ -190,7 +191,7 @@ Some verdicts are strict: one failed run only said the desk "will follow up" on 
 
 v6 follows the same principle as amounts. The handoff tool returns what is and isn't confirmed, and code writes every reply after a handoff from approved statements. R06 and R07 pass 6 of 6 runs on v6. A "no unsupported promises" check has not joined the launch bar yet.
 
-**2. An over-limit fare blocks rebooking (R10).** The engine requires a handoff for any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook, and the handoff blocks the rebooking. R10 fails on v4, on v5 and on every model compared. The fix is to apply the limit only to refund requests. That is a change to the engine, which would change results for v2–v5, so it is left for a new version.
+**2. An over-limit fare blocks rebooking (R10).** The engine requires a handoff for any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook, and the handoff blocks the rebooking. R10 fails on v4, on v5 and on every model compared. The fix is to apply the limit only to refund requests. That is a change to the engine, which would change results for v2–v5, so only v6 switches it on. R10 passes 3 of 3 runs on v6.
 
 ## Deploying
 

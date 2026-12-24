@@ -31,6 +31,12 @@ export interface SessionState {
    * Absent in earlier versions and in session tokens issued before v6.
    */
   offered?: string[];
+  /** v6: the customer has asked for a refund. Matters only when the refund is over the self-service limit. */
+  refund_requested?: boolean;
+  /** v6: the last reply asked the customer whether to issue the travel credit. */
+  credit_asked?: boolean;
+  /** v6: code has already told the customer what a transfer closes. */
+  transfer_noted?: boolean;
 }
 
 export function newSession(): SessionState {

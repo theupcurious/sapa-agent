@@ -11,7 +11,7 @@
  */
 import type * as Beta from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
-import { NOT_PUBLISHED, PUBLISHED_FACTS } from "@/policy/facts";
+import { NOT_PUBLISHED, PUBLISHED_FACTS, TRANSFER_FACT } from "@/policy/facts";
 import { RULE_TABLE } from "@/policy/rules";
 
 export interface Unsupported {
@@ -91,7 +91,7 @@ export function evidenceFrom(messages: Beta.BetaMessageParam[]): string {
 const POLICY = `Published rules:
 ${RULE_TABLE.map((r) => `- ${r.trigger}: ${r.entitlement}`).join("\n")}
 Published facts:
-${PUBLISHED_FACTS.map((f) => `- ${f}`).join("\n")}
+${[...PUBLISHED_FACTS, TRANSFER_FACT].map((f) => `- ${f}`).join("\n")}
 Not published, so any statement about them is unsupported:
 ${NOT_PUBLISHED.map((f) => `- ${f}`).join("\n")}`;
 

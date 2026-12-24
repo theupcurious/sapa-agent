@@ -43,6 +43,9 @@ export interface RunRecord {
   session: SessionState;
 }
 
+/** Marks a judged check that has been run but not graded yet (`eval --no-judge`). */
+export const UNGRADED = "ungraded";
+
 export interface CheckResult {
   type: Check["type"];
   pass: boolean;

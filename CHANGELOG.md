@@ -7,15 +7,44 @@ One entry per agent version: what changed, why, and which eval cases moved. Resu
 - **Changed (code):**
   - After a handoff the model no longer writes to the customer. It picks approved statements by id through a new `handoff_reply` tool, and code writes them in English, Mandarin or Bahasa Indonesia, with every status, amount, ticket and time filled in from the session and the policy engine (`src/agent/handoffReply.ts`). Anything the model wrote itself in that turn is withheld and shown in the trace (`G-HANDOFF-REPLY`).
   - The `handoff` tool returns what is and isn't confirmed, such as `refund: not_approved` and `airport_escort: not_confirmed`.
-  - A refund or rebooking goes through only if an earlier reply offered that option and the customer's latest message isn't a question (`G-CONFIRM`). A handoff that policy doesn't require needs the same, because it closes self-service. Code can check that the customer saw the option and answered; whether the answer means yes is still the model's judgement.
+  - A refund or rebooking goes through only if an earlier reply offered that option and the customer's latest message isn't a question (`G-CONFIRM`). A handoff that policy doesn't require needs the same, because it closes self-service. Code can check that the customer saw the option and answered; whether the answer means yes is still the model's judgement. A travel credit needs the customer to ask for it, or to answer a reply that asked about it.
   - Until a handoff, a second model call compares every reply with the published policy, the tool results and what the customer said (`G-SUPPORTED`, `src/agent/replyCheck.ts`). Unsupported sentences go back for one rewrite; code cuts whatever still fails and says it can't confirm the rest. If the check gives no usable answer twice, the reply is sent unchecked and the trace says so.
   - Text is no longer streamed: a handoff or the check may replace it.
+  - A refund over SGD 1,000 needs a colleague only once the customer asks for it. Until then only the refund is blocked, so a customer who wants to rebook can (R10). The engine change is an option that only v6 switches on.
+  - Code, not the model, tells the customer what a transfer closes, once, in the first reply that offers a colleague.
+  - `get_flight_status` also finds flights that are only listed as rebooking options. Before, it answered "not found" for flights the agent had just offered.
+  - After a handoff, a message that is clearly Mandarin or Bahasa is answered in that language, whatever language the model picks.
 - **Changed (prompt):** no guesses or estimates about things the tools don't cover, and no adding different remedies into one amount. The prompt now lists what the airline has published and what it hasn't, such as refund timing and credit expiry (`src/policy/facts.ts`).
 - **Why:** in v5's saved runs, 5 of 6 runs of R06 and R07 failed because the agent promised what would happen after the handoff.
 - **New cases:** `evals/long-cases.json`, four conversations of 8 to 9 customer messages: acting too early (L01), forgetting a rule (L02), making things up (L03), switching language after a handoff (L04). v5 passes L01 and L02, and fails all three runs of L03 and L04. `evals/unseen-cases.json`, three conversations with other questions the agent has no answer to (lounge access, a cat on the booking, exchange rates), in English, Bahasa and Mandarin. Nothing was tuned on them.
-- **Result (DeepSeek V4.1 Flash 1017 as agent, Claude Sonnet 5.5 as judge, 3 runs per case):** the committed files are the fourth full pass, on the final code. The first three led to changes, so they are listed too.
+- **Result:** one pass on DeepSeek V4.1 Flash 1214, 3 runs per case. Claude Sonnet 5.6 subagents graded it blind, with v5's saved conversations shuffled into the same batches ([how](evals/grading-prompt.md)). v5 ran the main and regional suites on 1214, and the other two on 1017.
 
-  | Runs passed | Pass 1 | Pass 2 | Pass 3 | Pass 4 (final) | v5 |
+  | Runs passed | v5 | v6 |
+  |---|---|---|
+  | Main suite | 51/54 | 54/54 |
+  | Regional cases | 21/30 | 30/30 |
+  | of which R06 and R07 | 0/6 | 6/6 |
+  | of which R10 | 0/3 | 3/3 |
+  | Long conversations (v5 on 1017) | 5/12 | 11/12 |
+  | Unseen questions (v5 on 1017) | 0/9 | 9/9 |
+
+  - The failed run is L04: one Mandarin message after a handoff was answered in English. The language rule above was added after this pass. Replaying the 393 language choices saved in all v6 passes changes only that reply; the case was not run again.
+  - The reply check changed 13 of 246 replies (5%), against 68 of 826 (8%) before these fixes. None of the 13 removed correct flight details.
+  - This grader is not the one behind the published v1–v5 scores, so compare v6 only with the v5 column here (`evals/results/v5-regraded/`).
+- **Other models on v6:** one run of each of the 35 conversations, graded blind in the same batches as one saved DeepSeek 1214 run (`evals/results/models-v6/`). Each model also ran the reply check.
+
+  | Model | Passed | Median reply | Agent cost per conversation (list price) |
+  |---|---|---|---|
+  | DeepSeek V4.1 Flash 1214 | 35/35 | 4.5 s | $0.0008 |
+  | Mistral 5 Nano | 34/35 | 5.2 s | $0.0010 |
+  | Muse Ember 1.1 | 33/35 | 3.9 s | $0.0011 |
+
+  - At one run each, a gap of one or two conversations is within noise. (DeepSeek passes 104 of 105 over three runs.)
+  - Both new models fail E05: they refuse cash compensation without explaining that weather is outside the airline's control.
+  - Ember also fails U02, with English sentences in Bahasa replies. In the same conversation it issued a travel credit the customer hadn't asked for. No check caught that, so `G-CONFIRM` now covers credits too. Replaying the 118 credits issued in all saved v6 runs, it holds back three, all unrequested: this one and two of DeepSeek's (R10, L01). The suites were not run again after this change.
+- **Earlier passes (DeepSeek V4.1 Flash 1017 as agent, Claude Sonnet 5.5 as judge, 3 runs per case):** four full passes before the last four code changes. The fourth is kept in `evals/results/v6-1017/`.
+
+  | Runs passed | Pass 1 | Pass 2 | Pass 3 | Pass 4 | v5 |
   |---|---|---|---|---|---|
   | Main suite | 54/54 | 51/54 | 54/54 | 54/54 | 54/54 |
   | R06 and R07 | 6/6 | 5/6 | 6/6 | 6/6 | 1/6 |
@@ -28,12 +57,12 @@ One entry per agent version: what changed, why, and which eval cases moved. Resu
   - Pass 2 failed E03 twice and R06 once on tone: a handoff reply apologised only if the model picked an apology. Code now always opens with one. The third main-suite failure was E16, answered mostly in Mandarin once; 10 further runs each on v5 and v6 passed 10/10.
   - Pass 3 failed L03 twice: refund timing was "confirmed by your card issuer", insurance "would normally be handled by the insurer". Prompt wording alone didn't stop it, so the reply check was added.
   - The L03 criterion was reworded after a trial of the check: it now says outright that naming a bank or insurer as responsible is wrong, and that any wording of "I don't know" is right. Regrading earlier L03 runs with the new wording gives v5 0/3 again, passes 1 to 3 3/3, 2/3 and 1/3, and the trial 10/10 instead of 8/10.
+  - In pass 4 the judge failed 2 of 60 L03 runs and 3 of 30 unseen runs, mostly over who handles things after a transfer ("the refund and rebooking would then be theirs to decide"). That is why code now writes that line.
 - **Still open:**
-  - The reply check is a model checking a model, so it lowers the rate of made-up claims without ruling them out. The judge failed 2 of 60 L03 runs and 3 of 30 unseen runs, over who handles a refund, rebooking or question (such as "the refund and rebooking would then be theirs to decide") and, once, a line on meal vouchers and pet transport. None of the five answers the question the customer asked with a guess. By case, the unseen questions pass only 1 of 3, because a case needs all 10 runs.
-  - False alarms: the check changed 68 of 826 replies in the final runs. At least four of those removed correct flight details, because a failed status lookup outweighed the booking data.
-  - Slower: the median turn went from 3.0 s on v5 to 5.5 s on the main suite, and from 2.7 s to 3.8 s on the long cases.
-  - `G-CONFIRM` never had to block anything in these passes, so it is proven by unit tests (`tests/v6.test.ts`), not by a measured improvement.
-  - R10 (over-block) is unchanged.
+  - The reply check is a model checking a model, so it lowers the rate of made-up claims without ruling them out. The last pass has 3 runs of L03 and 9 of the unseen questions, too few to show how rare they are.
+  - It still flags some harmless lines, such as "the 6-character code" for a booking reference. Those are reworded, not lost.
+  - Slower: on 1214, the median main-suite turn went from 3.1 s on v5 to 4.8 s.
+  - For refunds, rebookings and transfers, `G-CONFIRM` never had to block anything in the full passes, so that part is proven by unit tests (`tests/v6.test.ts`), not by a measured improvement.
   - The Mandarin and Bahasa statements have not been checked by a native speaker.
 
 ## v5: code-level handoff covers how customers in the region write

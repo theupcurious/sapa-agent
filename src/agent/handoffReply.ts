@@ -9,6 +9,7 @@
  * The rule for anything added here: a statement may say what is known, what is not confirmed, and
  * what the customer can do. It may never say what a colleague or airport staff will do.
  */
+import { detectLanguages } from "@/lib/language";
 import { alternativesFor, findBooking, flightForBooking } from "@/policy/data";
 import { CABIN_RANK, POLICY_CONSTANTS, checkEntitlements } from "@/policy/rules";
 import type { AlternativeFlight, Booking, Cabin, EntitlementResult, Flight, Remedy } from "@/policy/types";
@@ -58,7 +59,8 @@ function contextFor(session: SessionState, lang: ReplyLang): Context {
         failed_auth: session.failed_auth,
         human_requests: session.human_requests,
         rebooked_departure: session.rebooked?.departure ?? null,
-      })
+        refund_requested: session.refund_requested,
+      }, { careRemediesUnderHandoff: true, overLimitRefundOnly: true })
     : null;
   const minor = booking?.passengers.find((p) => p.type === "unaccompanied_minor" || p.ssr.includes("UMNR"));
   const assisted = booking?.passengers.find((p) => p.ssr.some((s) => s !== "UMNR"));
@@ -357,7 +359,7 @@ const BUILD: Record<StatementId, (c: Context) => string | null> = {
           ID: "- Siapkan konfirmasi booking Anda, dengan kode dan nama persis seperti yang tertulis.",
         }),
       );
-    } else if (!c.session.rebooked && !c.session.refunded && remedyOf(c, "rebook")) {
+    } else if (!c.session.rebooked && !c.session.refunded && !c.session.refund_requested && remedyOf(c, "rebook")) {
       lines.push(
         remedyOf(c, "refund")
           ? pick(c, { EN: "- Decide whether you'd prefer another flight or a refund, so you can tell our colleague.", ZH: "- 请先考虑好想改签还是退款，以便告诉同事。", ID: "- Tentukan apakah Anda lebih memilih penerbangan lain atau refund, supaya bisa disampaikan ke kolega kami." })
@@ -493,6 +495,17 @@ export function composeHandoffReply(args: {
   return parts.join("\n\n");
 }
 
+/**
+ * The language to answer in. The model picks it, but it sometimes stays in the previous one, so a
+ * message that is clearly Mandarin or Bahasa decides for itself. English doesn't: it is also what
+ * the detector says when it isn't sure.
+ */
+export function handoffLanguage(picked: ReplyLang | undefined, userText: string): ReplyLang {
+  const detected = detectLanguages(userText, { informalBahasa: true });
+  if (detected.length === 1 && detected[0] !== "EN") return detected[0];
+  return picked ?? detected[0] ?? "EN";
+}
+
 /** Statuses the handoff tool returns to the model in v6, so it knows what is and isn't confirmed. */
 export function handoffStatus(session: SessionState): Record<string, string> {
   const c = contextFor(session, "EN");
@@ -510,4 +523,19 @@ export function defaultStatements(session: SessionState): StatementId[] {
   const c = contextFor(session, "EN");
   if (!c.booking) return ["cannot_confirm", "next_steps"];
   return [...(c.assisted ? (["assistance_status"] as const) : []), "refund_status", "rebooking_status", "next_steps"];
+}
+
+/**
+ * What a transfer closes, written by code because the model kept getting it wrong. Added once, to
+ * the first reply that offers a colleague while a rebooking or refund is still open.
+ */
+export function transferNote(session: SessionState, lang: ReplyLang): string | null {
+  const c = contextFor(session, lang);
+  if (!c.booking || session.handed_off || session.transfer_noted || session.rebooked || session.refunded) return null;
+  if (!remedyOf(c, "rebook") && !remedyOf(c, "refund")) return null;
+  return pick(c, {
+    EN: "If you choose a transfer to a colleague, this chat can no longer make a rebooking or refund for you. Meal and hotel vouchers, where they apply, can still be issued here.",
+    ZH: "如果您选择转接同事，此对话将无法再为您办理改签或退款。符合条件的餐券和酒店券仍可在这里发放。",
+    ID: "Jika Anda memilih dialihkan ke kolega, chat ini tidak bisa lagi memproses pindah penerbangan atau refund. Voucher makan dan hotel, jika berlaku, tetap bisa diterbitkan di sini.",
+  });
 }

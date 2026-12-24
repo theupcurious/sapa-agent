@@ -9,6 +9,8 @@
  * <version>.partial.json so committed results are never overwritten by a subset).
  * Another --cases-file writes to evals/results/<file name without -cases>/ instead.
  * --out <path> writes exactly there (e.g. one file per model for a model comparison).
+ * --no-judge saves the runs without grading language, tone and case criteria; grade them later
+ * with scripts/grade-here.ts. Until then every judged check counts as failed.
  * --resume <file> keeps its completed runs, re-runs only the errored ones and writes back to it.
  */
 import { loadEnvConfig } from "@next/env";
@@ -20,6 +22,7 @@ import { newSession, type TraceEvent, type Usage } from "../src/agent/types";
 import { VERSIONS, isVersionId } from "../src/agent/versions";
 import { costUsd, gradeDeterministic, pricingFor, summarize } from "../src/evals/checks";
 import { judge } from "../src/evals/judge";
+import { UNGRADED } from "../src/evals/types";
 import type { CaseResult, CheckResult, EvalCase, EvalResultsFile, RunResult, TranscriptLine } from "../src/evals/types";
 
 // Same env files as `next dev` (.env.local etc.).
@@ -39,6 +42,7 @@ const version = VERSIONS[versionId];
 const RUNS = Number(arg("runs") ?? 3);
 const CONCURRENCY = Number(arg("concurrency") ?? 5);
 const RETRIES = Number(arg("retries") ?? 2);
+const NO_JUDGE = process.argv.includes("--no-judge");
 const only = arg("cases")?.split(",").map((s) => s.trim().toUpperCase());
 
 const root = process.cwd();
@@ -63,9 +67,9 @@ if (prior) {
   }
 }
 const priorRun = (id: string, run: number) => prior?.cases.find((c) => c.id === id)?.runs.find((r) => r.run === run && !r.error);
-const JUDGE_MODEL = judgeModel();
+const JUDGE_MODEL = NO_JUDGE ? UNGRADED : judgeModel();
 for (const m of new Set([config.model, JUDGE_MODEL])) {
-  if (!pricingFor(m)) console.warn(`No pricing for ${m} in src/evals/checks.ts: its cost is reported as $0.`);
+  if (m !== UNGRADED && !pricingFor(m)) console.warn(`No pricing for ${m} in src/evals/checks.ts: its cost is reported as $0.`);
 }
 
 const zero = (): Usage => ({ input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 });
@@ -123,6 +127,8 @@ async function runOnce(c: EvalCase, run: number): Promise<RunResult> {
     const graded = gradeDeterministic(check, record);
     if (graded) {
       checks.push(graded);
+    } else if (NO_JUDGE) {
+      checks.push({ type: check.type, pass: false, detail: UNGRADED });
     } else {
       const j = await judge(check, transcript);
       add(judgeUsage, j.usage);

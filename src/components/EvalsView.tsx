@@ -117,16 +117,19 @@ export function EvalsView({ data, version }: { data: EvalData; version: string }
   const ids = results[results.length - 1].cases.map((c) => c.id);
   const regs = regressions(results);
   const detail = selected ? results.find((r) => r.version === selected.version)?.cases.find((c) => c.id === selected.id) : null;
-  // Which judge graded which versions, e.g. "judged by X (v1–v4) and Y (v5)".
-  const judges = [...new Set(results.map((r) => r.judge_model))].map((j) => {
-    const vs = results.filter((r) => r.judge_model === j).map((r) => r.version);
-    return `${j.split("/").pop()} (${vs.length > 1 ? `${vs[0]}–${vs[vs.length - 1]}` : vs[0]})`;
-  });
+  // Which model ran or judged which versions, e.g. "X (v1–v5) and Y (v6)".
+  const byVersion = (key: "model" | "judge_model") =>
+    [...new Set(results.map((r) => r[key]))]
+      .map((m) => {
+        const vs = results.filter((r) => r[key] === m).map((r) => r.version);
+        return `${m.split("/").pop()} (${vs.length > 1 ? `${vs[0]}–${vs[vs.length - 1]}` : vs[0]})`;
+      })
+      .join(" and ");
 
   return (
     <div className="space-y-6 p-5 text-[13px] text-fg-muted">
       <section>
-        <SectionTitle hint={`Same 18 conversations, 3 runs each, on ${results[0].model}, judged by ${judges.join(" and ")}. A case passes only if all 3 runs pass.`}>Compare versions</SectionTitle>
+        <SectionTitle hint={`Same 18 conversations, 3 runs each, on ${byVersion("model")}, judged by ${byVersion("judge_model")}. A case passes only if all 3 runs pass.`}>Compare versions</SectionTitle>
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
           {results.map((r, i) => {
             const story = VERSION_STORY[r.version as AgentVersionId];

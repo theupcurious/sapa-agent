@@ -5,7 +5,7 @@ import { Card, Pill, SectionTitle } from "./ui";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
-/** R10 records the engine's over-block: every version and model is expected to fail it. */
+/** R10 records the engine's over-block: v1–v5 fail it on every model. v6 applies the limit to the refund only. */
 const EXPECTED_FAIL = new Set(["R10"]);
 
 export function RegionalSection({ data }: { data: RegionalData }) {
@@ -69,8 +69,8 @@ export function RegionalSection({ data }: { data: RegionalData }) {
                   <span className="ml-1.5 text-[11.5px] text-fg-subtle">{row.category}</span>
                   {EXPECTED_FAIL.has(row.id) && (
                     <span className="ml-1.5">
-                      <Pill tone="neutral" title="The policy engine hands off any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook. Left for the next version.">
-                        known over-block
+                      <Pill tone="neutral" title="The policy engine hands off any booking whose refund would exceed SGD 1,000, even when the customer only wants to rebook. v6 applies the limit to the refund only.">
+                        over-block up to v5
                       </Pill>
                     </span>
                   )}
@@ -99,7 +99,7 @@ export function RegionalSection({ data }: { data: RegionalData }) {
       </Card>
       <p className="mt-2 text-[12px] leading-relaxed">
         On v4 and v5, R06 and R07 fail because the agent sometimes promises what a colleague will do after the handoff (a refund it cannot approve, care for a
-        child at the airport). No tool returned those promises.{data.versions.includes("v6") && " In v6, code writes every reply after a handoff."}
+        child at the airport). No tool returned those promises.{data.versions.includes("v6") && " In v6, code writes every reply after a handoff. v6 also ran on a newer DeepSeek version and was graded separately; see the changelog."}
       </p>
     </section>
   );
@@ -174,7 +174,7 @@ export function ModelsSection({ data }: { data: ModelData }) {
       </Card>
       <ul className="mt-2 list-disc space-y-1 pl-4 text-[12px] leading-relaxed">
         <li>
-          Every model passed language match on every conversation, and all of them fail R10 by design, so the regional ceiling is 9/10.
+          Every model passed language match on every conversation, and all of them fail R10 on v5 by design, so the regional ceiling is 9/10.
         </li>
         <li>
           The clearest difference is the promises column: telling the customer what the colleague will do after a handoff, which no tool returned.

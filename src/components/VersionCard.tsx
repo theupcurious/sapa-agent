@@ -60,7 +60,7 @@ export const VERSION_STORY: Record<
     verdictLabel: "New",
     verdictTone: "accent",
     verdict:
-      "It can no longer tell a parent that staff are with their child, or a customer that a refund is on its way, when nothing confirms it. The trade-off: replies after a handoff are less natural, and every reply takes a little longer and appears at once. Still open: a large-fare customer who only wants to rebook is handed off.",
+      "It can no longer tell a parent that staff are with their child, or a customer that a refund is on its way, when nothing confirms it. The trade-off: replies after a handoff are less natural, and every reply takes a little longer and appears at once. A large-fare customer who only wants to rebook is no longer handed off.",
     tryPreset: "B",
   },
 };

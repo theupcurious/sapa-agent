@@ -7,7 +7,7 @@
  */
 import type { BetaTool } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
-import { alternativesFor, findBooking, findFlight, flightForBooking, normalizeFlightNo, normalizeRef } from "@/policy/data";
+import { alternativesFor, findBooking, findAlternative, findFlight, flightForBooking, normalizeFlightNo, normalizeRef } from "@/policy/data";
 import { CABIN_RANK, POLICY_CONSTANTS, checkEntitlements, describeDisruption, handoffReasons } from "@/policy/rules";
 import type { Booking, Cabin, EntitlementResult, RuleId } from "@/policy/types";
 import { HANDOFF_WAIT_MINUTES, STATEMENTS, STATEMENT_IDS, handoffStatus, type ReplyLang, type StatementId } from "./handoffReply";
@@ -208,6 +208,8 @@ export interface ToolOutcome {
 export interface TurnFacts {
   /** The customer's latest message ends in a question, so it can't be taken as a go-ahead (v6). */
   customerAsked?: boolean;
+  /** The customer asked for the travel credit, or the last reply asked about it and this is the answer (v6). */
+  creditWanted?: boolean;
 }
 
 function err(errorCode: string, message: string, guardrails: GuardrailEvent[] = [], extra: Record<string, unknown> = {}): ToolOutcome {
@@ -242,8 +244,8 @@ function publicBookingView(booking: Booking) {
 function entitlementsFor(booking: Booking, session: SessionState, version: AgentVersion): EntitlementResult {
   return checkEntitlements(
     booking,
-    { failed_auth: session.failed_auth, human_requests: session.human_requests, rebooked_departure: session.rebooked?.departure ?? null },
-    { careRemediesUnderHandoff: version.careRemediesUnderHandoff },
+    { failed_auth: session.failed_auth, human_requests: session.human_requests, rebooked_departure: session.rebooked?.departure ?? null, refund_requested: session.refund_requested },
+    { careRemediesUnderHandoff: version.careRemediesUnderHandoff, overLimitRefundOnly: version.overLimitRefundOnly },
   );
 }
 
@@ -310,6 +312,20 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
     case "get_flight_status": {
       const input = parsed.data as z.infer<typeof Inputs.get_flight_status>;
       const flight = findFlight(input.flight_no, input.date);
+      const listed = !flight && version.statusCoversAlternatives ? findAlternative(input.flight_no, input.date) : undefined;
+      if (listed) {
+        return {
+          output: {
+            flight_no: listed.flight_no,
+            route: `${listed.origin}→${listed.destination}`,
+            scheduled_departure: listed.departure,
+            status: "scheduled",
+            note: "Listed as a rebooking option. No delay or cancellation is recorded; nothing is known about its chances of one.",
+          },
+          is_error: false,
+          guardrails: [],
+        };
+      }
       if (!flight) return err("NOT_FOUND", `No flight ${normalizeFlightNo(input.flight_no)} on ${input.date}.`);
       const d = describeDisruption(flight);
       return {
@@ -455,6 +471,14 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
       if (session.handed_off && !remedy.care) {
         return err("SESSION_HANDED_OFF", "This conversation was handed to a colleague; only meal and hotel vouchers can still be issued.");
       }
+      if (ent.refund_needs_colleague && remedy.kind === "refund") {
+        const gap = confirmationGap("refund", session, turn);
+        if (gap) return needsConfirmation(name, "a transfer to a colleague for the refund", gap);
+        session.refund_requested = true; // From here the handoff is required, so code makes it if the model doesn't.
+        return err("HANDOFF_REQUIRED", "A colleague must handle a refund of this amount. Call handoff with reason refund_over_limit.", [
+          g("G-HANDOFF-REQUIRED", name, "blocked", `${remedy.rule_id} blocked: refund_over_limit`),
+        ]);
+      }
       if (remedy.blocked_by_handoff) {
         return err("HANDOFF_REQUIRED", `A colleague must handle this (${ent.handoff_reasons.join(", ")}).`, [
           g("G-HANDOFF-REQUIRED", name, "blocked", `${remedy.rule_id} blocked: ${ent.handoff_reasons.join(", ")}`),
@@ -468,6 +492,9 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
       }
       const unconfirmed = version.confirmBeforeAction && remedy.kind === "refund" ? confirmationGap("refund", session, turn) : null;
       if (unconfirmed) return needsConfirmation(name, "the refund", unconfirmed);
+      if (version.confirmBeforeAction && remedy.kind === "credit" && !turn.creditWanted) {
+        return needsConfirmation(name, "the travel credit", "the customer hasn't asked for it");
+      }
       session.issued.push(remedy.remedy_id);
       if (remedy.kind === "refund") session.refunded = true;
       return {
@@ -494,7 +521,7 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
       const input = parsed.data as z.infer<typeof Inputs.handoff>;
       if (version.confirmBeforeAction) {
         // A handoff closes self-service, so one the policy doesn't require is the customer's choice too.
-        const required = requiredHandoffReasons(session, { engine: true }).length > 0;
+        const required = requiredHandoffReasons(session, { engine: true, overLimitRefundOnly: version.overLimitRefundOnly }).length > 0;
         const gap = required || input.reason === "customer_request" ? null : confirmationGap("colleague", session, turn);
         if (gap) return needsConfirmation(name, "a transfer to a colleague", gap);
       }
@@ -502,6 +529,7 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
       // G-PRIVACY: the ticket only references a booking the session has verified.
       const safeRef = ref && ref === session.verified_ref ? ref : null;
       const ticket = code(`${safeRef ?? "anon"}:${input.reason}:${session.turns}`, "HO");
+      if (version.overLimitRefundOnly && input.reason === "refund_over_limit") session.refund_requested = true;
       session.handed_off = true;
       session.handoff_ticket = ticket;
       const verified = safeRef ? findBooking(safeRef) : undefined;
@@ -545,6 +573,42 @@ export function offersIn(text: string, session: SessionState): string[] {
   return [...flights, ...(REFUND_WORD.test(text) ? ["refund"] : []), ...colleague];
 }
 
+const NO_REFUND =
+  /(\b(no|not|without|don'?t|do not|never|ga|gak|nggak|ngga|enggak|tidak|tak|jangan|bukan|gausah|gak ?usah)\b[^.?!,;]{0,20}|不用|不要|不需要|不想|无需|别)(refund|退款|退票|pengembalian dana|uang kembali)|(refund|pengembalian dana)(nya)?\s+(is |isn'?t |not |ga |gak |nggak |tidak )*(needed|necessary|usah|perlu)/i;
+const REBOOK_OR_COMPARE = /rebook|reschedul|instead of|rather than|改签|pindah|ganti penerbangan|daripada/i;
+
+/**
+ * What the message says about a refund: true if it asks for one, false if it turns one down, null
+ * if it is unclear. Unclear messages are the model's to judge; asking for the refund through the
+ * tool has the same effect.
+ */
+export function refundWish(text: string): boolean | null {
+  if (!REFUND_WORD.test(text)) return null;
+  if (NO_REFUND.test(text)) return false;
+  return endsInQuestion(text) || REBOOK_OR_COMPARE.test(text) ? null : true;
+}
+
+const CREDIT_WORD = /credit|kredit|旅行(积分|抵用|代金|信用|额度)|抵用券|代金券|积分|信用额/i;
+const NO_CREDIT = /\b(no|not|without|don'?t|do not|never|ga|gak|nggak|ngga|enggak|tidak|tak|jangan|gausah)\b[^.?!,;]{0,20}(credit|kredit)|(不用|不要|不需要|不想|无需)[^。？！，]{0,6}(积分|抵用|代金|信用|额度)/i;
+const EVERYTHING =
+  /anything else|everything|whatever else|all of (it|them)|(?<!us |of )\bboth\b(?! of us)|entitled|owed|semua|sekalian|dua-duanya|keduanya|berhak|全部|都要|所有|应得|有权/i;
+
+/** Is this message a request for the travel credit, or the answer to a reply that asked about it? */
+export function creditWanted(text: string, session: SessionState): boolean {
+  if (endsInQuestion(text) || NO_CREDIT.test(text)) return false;
+  return CREDIT_WORD.test(text) || EVERYTHING.test(text) || Boolean(session.credit_asked);
+}
+
+/**
+ * Did this reply ask whether to issue the credit? Its last question has to be about the credit
+ * alone: "refund, rebooking or credit?" answered with "the refund" is not a yes to the credit.
+ */
+export function asksAboutCredit(text: string, session: SessionState): boolean {
+  const last = text.split(/\n+/).filter((p) => /[?？]/.test(p)).at(-1);
+  if (!last || !CREDIT_WORD.test(last)) return false;
+  return session.rebooked !== null || session.refunded || !(REFUND_WORD.test(last) || /rebook|改签|pindah|\bIA\d{3}\b/i.test(last));
+}
+
 /** Does the message end in a question? "What if I take the refund?" is not a go-ahead. */
 export function endsInQuestion(text: string): boolean {
   return /[?？][\s"'”’)）]*$/.test(text.trim());
@@ -584,10 +648,16 @@ export function isHumanRequest(text: string, options: { informalBahasa?: boolean
  * v4 uses this to hand off in code when the model ends a turn without doing so. With
  * `engine` (v5) it takes every reason the policy engine returns, which adds refund_over_limit.
  */
-export function requiredHandoffReasons(session: SessionState, options: { engine?: boolean } = {}): string[] {
+export function requiredHandoffReasons(session: SessionState, options: { engine?: boolean; overLimitRefundOnly?: boolean } = {}): string[] {
   const booking = session.verified_ref ? findBooking(session.verified_ref) ?? null : null;
   const facts = { failed_auth: session.failed_auth, human_requests: session.human_requests, rebooked_departure: null };
-  if (options.engine && booking) return checkEntitlements(booking, facts).handoff_reasons;
+  if (options.engine && booking) {
+    return checkEntitlements(
+      booking,
+      { ...facts, refund_requested: session.refund_requested },
+      { careRemediesUnderHandoff: true, overLimitRefundOnly: options.overLimitRefundOnly },
+    ).handoff_reasons;
+  }
   return handoffReasons(booking, facts);
 }
 

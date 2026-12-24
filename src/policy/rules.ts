@@ -140,8 +140,8 @@ export const GUARDRAILS: { id: string; rule: string; enforcement: string }[] = [
   },
   {
     id: "G-CONFIRM",
-    rule: "v6: refund, rebook or make an optional handoff only if an earlier reply offered it, and never in answer to a question",
-    enforcement: "rebook, issue_remedy (refund) and handoff (unless required or asked for) return CONFIRMATION_REQUIRED until the customer has seen that option and replied",
+    rule: "v6: refund, rebook or make an optional handoff only if an earlier reply offered it, and never in answer to a question; issue a travel credit only if the customer asks for it or says yes",
+    enforcement: "rebook, issue_remedy (refund) and handoff (unless required or asked for) return CONFIRMATION_REQUIRED until the customer has seen that option and replied; issue_remedy (credit) does until they ask for it or answer a reply that asked about it",
   },
   {
     id: "G-HANDOFF-REPLY",
@@ -441,9 +441,10 @@ export function checkEntitlements(
   // Handoff
   const reasons = handoffReasons(booking, facts);
   const refund = remedies.find((r) => r.kind === "refund");
-  if (refund && refund.currency === "SGD" && (refund.total ?? 0) > C.REFUND_HANDOFF_SGD) {
-    reasons.push("refund_over_limit");
-  }
+  const overLimit = refund?.currency === "SGD" && (refund.total ?? 0) > C.REFUND_HANDOFF_SGD;
+  // v6: until the customer asks for that refund, only the refund itself is blocked.
+  const refundOnly = overLimit && Boolean(options.overLimitRefundOnly) && !facts.refund_requested;
+  if (overLimit && !refundOnly) reasons.push("refund_over_limit");
   const handoffRequired = reasons.length > 0;
 
   return {
@@ -452,10 +453,12 @@ export function checkEntitlements(
     remedies: remedies.map((r) => ({
       ...r,
       blocked_by_handoff:
-        handoffRequired && (HANDOFF_BLOCKED_KINDS.includes(r.kind) || (r.care && !options.careRemediesUnderHandoff)),
+        (handoffRequired && (HANDOFF_BLOCKED_KINDS.includes(r.kind) || (r.care && !options.careRemediesUnderHandoff))) ||
+        (refundOnly && r.kind === "refund"),
     })),
     handoff_required: handoffRequired,
     handoff_reasons: reasons,
+    ...(refundOnly ? { refund_needs_colleague: true as const } : {}),
     notes,
   };
 }

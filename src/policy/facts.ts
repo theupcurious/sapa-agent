@@ -7,11 +7,14 @@ export const PUBLISHED_FACTS = [
   "A refund covers the unused flight segment and goes back to the original payment method.",
   "A refund and a rebooking are mutually exclusive. The travel credit is separate from both.",
   "Free rebooking is to the same destination within 72 hours, in the same cabin or lower, for everyone on the booking.",
-  "Some cases need a colleague: special assistance, unaccompanied minors, refunds above SGD 1,000, two requests for a person, three failed verifications.",
-  "A transfer to a colleague ends self-service in this chat: no more rebooking or refund here. After it, only a colleague can make a rebooking or refund; whether they will is not known. Meal and hotel vouchers can still be issued here.",
+  "Some cases need a colleague: special assistance, unaccompanied minors, two requests for a person, three failed verifications. Above SGD 1,000 the refund itself needs a colleague, but rebooking can still be done here.",
   "Any customer can use this chat for their own booking, with its reference and last name.",
   "This chat covers cancelled and delayed flights only. It can't do new bookings, fare search, seat selection, baggage, loyalty points or payments.",
 ];
+
+/** Evidence for the reply check only: code tells the customer this, so the model doesn't have to. */
+export const TRANSFER_FACT =
+  "A transfer to a colleague ends self-service in this chat: no more rebooking or refund here. After it, only a colleague can make a rebooking or refund; whether they will is not known. Meal and hotel vouchers can still be issued here.";
 
 export const NOT_PUBLISHED = [
   "how long a refund takes",

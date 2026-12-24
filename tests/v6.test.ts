@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { BetaMessage } from "@anthropic-ai/sdk/resources/beta/messages/messages";
-import { STATEMENT_IDS, composeHandoffReply, type ReplyLang, type StatementId } from "@/agent/handoffReply";
+import { STATEMENT_IDS, composeHandoffReply, handoffLanguage, type ReplyLang, type StatementId } from "@/agent/handoffReply";
 import { runTurn, type ModelCaller } from "@/agent/loop";
 import { evidenceFrom, splitSentences } from "@/agent/replyCheck";
-import { endsInQuestion, executeTool, toolsFor } from "@/agent/tools";
+import { asksAboutCredit, creditWanted, endsInQuestion, executeTool, refundWish, toolsFor } from "@/agent/tools";
 import { newSession, type SessionState, type TraceEvent } from "@/agent/types";
 import { VERSIONS } from "@/agent/versions";
 import { extractAmounts } from "@/evals/checks";
@@ -102,6 +102,14 @@ describe("v6 replies after a handoff", () => {
     expect(two.text).toContain("SGD 1.580");
     const roles = two.messages.map((m) => m.role);
     expect(roles.every((r, i) => i === 0 || r !== roles[i - 1])).toBe(true);
+  });
+
+  it("answers a clearly Mandarin or Bahasa message in that language, even if the model picks another", () => {
+    expect(handoffLanguage("EN", "算了。那我们现在到底该做什么？")).toBe("ZH");
+    expect(handoffLanguage("EN", "Terus gw harus ngapain sekarang?")).toBe("ID");
+    expect(handoffLanguage("ZH", "OK, then can you just refund us now?")).toBe("ZH"); // English is also the detector's "not sure"
+    expect(handoffLanguage("ID", "Oke")).toBe("ID");
+    expect(handoffLanguage(undefined, "好的，谢谢")).toBe("ZH");
   });
 
   it("lists vouchers issued before and after the handoff, with the reference the tool gave", async () => {
@@ -255,6 +263,113 @@ describe("v6 reply check", () => {
   });
 });
 
+describe("v6 refund over the self-service limit", () => {
+  const ref = "IA4BX7";
+  const hi = "Hi, flight IA822 got cancelled. Booking IA4BX7, surname Hartono.";
+  const optionsReply = "You can move to IA824 at 14:00, or take a refund of SGD 1,580, which needs a colleague.";
+
+  it("lets the customer rebook when they don't want the refund (R10)", async () => {
+    const one = await turn(script([verify(ref, "Hartono")], [text(optionsReply)]), hi);
+    expect(one.session.handed_off).toBe(false);
+    const two = await turn(script([toolUse("rebook", { booking_ref: ref, flight_no: "IA824", cabin: "business" })], [text("Done.")]), "I just want the 2pm flight in business please. No refund needed.", one);
+    expect(two.session.rebooked?.flight_no).toBe("IA824");
+    expect(two.session.handed_off).toBe(false);
+  });
+
+  it("holds back a transfer nobody asked for", async () => {
+    const r = await turn(script([verify(ref, "Hartono")], [toolUse("handoff", { booking_ref: ref, reason: "refund_over_limit", summary: "x" })], [text(optionsReply)]), hi);
+    expect(r.session.handed_off).toBe(false);
+    expect(JSON.stringify(r.events)).toContain("CONFIRMATION_REQUIRED");
+  });
+
+  it("hands off when they ask for the refund, even if the model forgets", async () => {
+    const r = await turn(script([verify(ref, "Hartono")], [text("Your refund is approved.")]), "Booking IA4BX7, Hartono. Refund the business fare please.");
+    expect(r.session.handed_off).toBe(true);
+    expect(r.text).toContain("not approved and not paid");
+    expect(r.text).toContain("IA824"); // the other options are still listed
+    expect(r.text).not.toContain("Decide whether"); // they already have
+  });
+
+  it("never pays the refund itself: trying to makes the transfer required", async () => {
+    const one = await turn(script([verify(ref, "Hartono")], [text(optionsReply)]), hi);
+    const two = await turn(script([toolUse("issue_remedy", { booking_ref: ref, remedy_id: `${ref}:P-REFUND` })], [text("ok")]), "The second one please.", one);
+    expect(two.session.refunded).toBe(false);
+    expect(two.session.issued).toEqual([]);
+    expect(two.session.handed_off).toBe(true);
+  });
+
+  it("v5 still hands off as before", async () => {
+    const r = await turn(script([verify(ref, "Hartono")], [text("...")]), hi, undefined, v5);
+    expect(r.session.handed_off).toBe(true);
+  });
+
+  it("reads a request, a refusal and an unclear message about a refund", () => {
+    for (const t of ["Refund the business fare please, I'm not flying.", "I don't want another flight. Please refund my business class ticket.", "Ga jadi terbang deh. Refund aja tiket bisnis gw, full ya.", "我不飞了，请给我退款。"]) expect(refundWish(t), t).toBe(true);
+    for (const t of ["I just want the 2pm flight in business please. No refund needed.", "I don't want a refund.", "Refundnya ga usah, yang jam 2 aja.", "不用退款，帮我改签。"]) expect(refundWish(t), t).toBe(false);
+    for (const t of ["What if I take the refund?", "I'd take rebooking over a refund, so rebook me.", "Yes please."]) expect(refundWish(t), t).toBeNull();
+  });
+});
+
+describe("v6 travel credit", () => {
+  const ref = "IA7KQ2";
+  const issue = () => toolUse("issue_remedy", { booking_ref: ref, remedy_id: `${ref}:P-CREDIT` });
+  const options = "You can rebook on IA824 at 14:00, or take a refund of SGD 289. There is also a travel credit of SGD 100. Would you like the rebooking or the refund?";
+  const start = () => turn(script([verify(ref, "Santoso")], [text(options)]), "Booking IA7KQ2, Santoso.");
+  const rebook = () => toolUse("rebook", { booking_ref: ref, flight_no: "IA824", cabin: "economy" });
+
+  it("isn't issued when the customer only asked to change flights", async () => {
+    const r = await turn(script([rebook()], [issue()], [text("Done. You can also have a travel credit of SGD 100. Shall I issue it?")]), "Ya udah, pindahin gw ke yang jam 2 siang, ekonomi.", await start());
+    expect(r.session.rebooked?.flight_no).toBe("IA824");
+    expect(r.session.issued).toEqual([]);
+    expect(r.events.some((e) => e.type === "guardrail" && e.id === "G-CONFIRM" && e.outcome === "blocked")).toBe(true);
+    const yes = await turn(script([issue()], [text("Issued.")]), "Boleh.", r); // the last reply asked about it
+    expect(yes.session.issued).toEqual([`${ref}:P-CREDIT`]);
+  });
+
+  it("is issued when they ask for it, in v6, and v5 is unchanged", async () => {
+    const asked = await turn(script([issue()], [text("Issued.")]), "Please issue the travel credit too.", await start());
+    expect(asked.session.issued).toEqual([`${ref}:P-CREDIT`]);
+    const old = await turn(script([verify(ref, "Santoso"), issue()], [text("Issued.")]), "Booking IA7KQ2, Santoso.", undefined, v5);
+    expect(old.session.issued).toEqual([`${ref}:P-CREDIT`]);
+  });
+
+  it("reads requests, refusals and questions about it", () => {
+    const s = newSession();
+    for (const t of ["Yes, go ahead, and please give me anything else I'm entitled to.", "Sama kredit perjalanannya sekalian ya.", "请把旅行积分也发给我。", "Both please."]) expect(creditWanted(t, s), t).toBe(true);
+    for (const t of ["Move us both to the 2pm flight.", "Can my wife use the credit?", "No credit, just the refund.", "OK, the refund."]) expect(creditWanted(t, s), t).toBe(false);
+    expect(asksAboutCredit("Would you like the refund, a rebooking or the credit?", s)).toBe(false);
+    expect(asksAboutCredit("A travel credit of SGD 100 is also available. Shall I issue it?", s)).toBe(true);
+  });
+});
+
+describe("v6 flight lookup and transfer note", () => {
+  const lookup = (version = v6, flight_no = "IA824", date = "2026-12-12") => executeTool("get_flight_status", { flight_no, date }, newSession(), version);
+  it("finds flights that are only listed as rebooking options, in v6 only", () => {
+    expect(lookup().output).toMatchObject({ flight_no: "IA824", scheduled_departure: "2026-12-12T14:00:00+08:00", status: "scheduled" });
+    expect(lookup(v5).output).toMatchObject({ error: "NOT_FOUND" });
+    expect(lookup(v6, "IA999").output).toMatchObject({ error: "NOT_FOUND" });
+    expect(lookup(v6, "IA824", "2026-12-25").output).toMatchObject({ error: "NOT_FOUND" });
+  });
+
+  it("adds what a transfer closes once, in the reply's language, without counting it as an offer", async () => {
+    const offer = "Itu tidak bisa saya pastikan. Kalau Anda mau, saya bisa sambungkan ke kolega.";
+    const one = await turn(script([verify("IA7KQ2", "Santoso")], [text(offer)]), "Booking IA7KQ2, Santoso. Kucing saya ikut pindah?");
+    expect(one.text).toContain("tidak bisa lagi memproses");
+    expect(one.shown).toBe(one.text);
+    expect(one.messages.at(-1)).toEqual({ role: "assistant", content: one.text });
+    expect(one.session.offered).toEqual(["colleague"]);
+    const two = await turn(script([text(offer)]), "Kalau makan?", one);
+    expect(two.text).toBe(offer);
+  });
+
+  it("leaves the note out before a booking is verified and after a rebooking", async () => {
+    const offer = "I can transfer you to a colleague if you'd like.";
+    expect((await turn(script([text(offer)]), "Hello")).text).toBe(offer);
+    const done = { messages: [], session: { ...newSession(), verified_ref: "IA7KQ2", rebooked: { flight_no: "IA824", cabin: "economy" as const, departure: "2026-12-12T14:00:00+08:00" } } };
+    expect((await turn(script([text(offer)]), "Seat choice?", done)).text).toBe(offer);
+  });
+});
+
 describe("v6 confirmation before a refund or rebooking", () => {
   const rebook = toolUse("rebook", { booking_ref: "IA7KQ2", flight_no: "IA824", cabin: "economy" });
   const refund = toolUse("issue_remedy", { booking_ref: "IA7KQ2", remedy_id: "IA7KQ2:P-REFUND" });
@@ -308,10 +423,10 @@ describe("v6 confirmation before a refund or rebooking", () => {
     expect(r.session.offered).toBeUndefined();
   });
 
-  it("does not hold back credits or vouchers", async () => {
-    const credit = toolUse("issue_remedy", { booking_ref: "IA7KQ2", remedy_id: "IA7KQ2:P-CREDIT" });
-    const r = await turn(script([verify("IA7KQ2", "Santoso")], [credit], [text("Issued.")]), "Booking IA7KQ2, Santoso.");
-    expect(r.session.issued).toEqual(["IA7KQ2:P-CREDIT"]);
+  it("does not hold back meal vouchers", async () => {
+    const meal = toolUse("issue_remedy", { booking_ref: "IA9TR4", remedy_id: "IA9TR4:P-MEAL" });
+    const r = await turn(script([verify("IA9TR4", "Lim")], [meal], [text("Issued.")]), "Booking IA9TR4, Lim.");
+    expect(r.session.issued).toEqual(["IA9TR4:P-MEAL"]);
   });
 
   it("recognises questions in all three languages", () => {

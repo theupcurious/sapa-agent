@@ -26,6 +26,12 @@ export function findFlight(flightNo: string, date?: string): Flight | undefined 
   return FLIGHTS.find((f) => f.flight_no === key && (!date || f.date === date));
 }
 
+/** v6: a flight that is only listed as a rebooking option, so it has no status of its own. */
+export function findAlternative(flightNo: string, date?: string): AlternativeFlight | undefined {
+  const key = normalizeFlightNo(flightNo);
+  return ALTERNATIVES.find((a) => a.flight_no === key && (!date || a.departure.slice(0, 10) === date));
+}
+
 export function flightForBooking(booking: Booking): Flight {
   const flight = findFlight(booking.flight_no, booking.date);
   if (!flight) throw new Error(`Mock data error: no flight for ${booking.booking_ref}`);
