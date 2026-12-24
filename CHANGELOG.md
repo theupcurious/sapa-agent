@@ -6,6 +6,8 @@ One entry per agent version: what changed, why, and which eval cases moved. Resu
 
 This entry is the detailed engineering record. For a plain explanation, read [The v6 upgrade, explained](docs/V6_UPGRADE.md).
 
+The repo keeps the final v6 results and the v5 results they are compared with. Runs from earlier passes and other models were removed to keep it small; the "saved runs" links open them at the commit that still has them.
+
 - **Changed (code):**
   - After a handoff the model no longer writes to the customer. It picks approved statements by id through a new `handoff_reply` tool, and code writes them in English, Mandarin or Bahasa Indonesia, with every status, amount, ticket and time filled in from the session and the policy engine (`src/agent/handoffReply.ts`). Anything the model wrote itself in that turn is withheld and shown in the trace (`G-HANDOFF-REPLY`).
   - The `handoff` tool returns what is and isn't confirmed, such as `refund: not_approved` and `airport_escort: not_confirmed`.
@@ -23,7 +25,7 @@ This entry is the detailed engineering record. For a plain explanation, read [Th
   - All 18 travel credits had been asked for, and all three L04 runs answer in the customer's language. `G-CONFIRM` never had to block anything.
   - The reply check changed 11 of 246 replies (4%), none of them correct flight details.
   - The graders called two of the three E05 passes close: the replies call the thunderstorms an "extraordinary circumstance" without saying outright that weather is outside the airline's control.
-- **Compared with v5:** the pass before that, without the language and credit rules (`evals/results/v6-1214-first/`), 3 runs per case. Claude Sonnet 5.6 subagents graded it blind, with v5's saved conversations shuffled into the same batches ([how](evals/grading-prompt.md)). v5 ran the main and regional suites on 1214, and the other two on 1017.
+- **Compared with v5:** the pass before that, without the language and credit rules ([saved runs](https://github.com/theupcurious/sapa-agent/tree/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/v6-1214-first)), 3 runs per case. Claude Sonnet 5.6 subagents graded it blind, with v5's saved conversations shuffled into the same batches ([how](evals/grading-prompt.md)). v5 ran the main and regional suites on 1214, and the other two on 1017.
 
   | Runs passed | v5 | v6 |
   |---|---|---|
@@ -37,7 +39,7 @@ This entry is the detailed engineering record. For a plain explanation, read [Th
   - The failed run is L04: one Mandarin message after a handoff was answered in English. The language rule above was added after this pass. Replaying the 393 language choices saved in all v6 passes changes only that reply, and L04 passes 3/3 in the latest pass.
   - The reply check changed 13 of 246 replies (5%), against 68 of 826 (8%) before these fixes. None of the 13 removed correct flight details.
   - This grader is not the one behind the published v1–v5 scores, so compare v6 only with the v5 column here (`evals/results/v5-regraded/`).
-- **Other models on v6:** one run of each of the 35 conversations, graded blind in the same batches as one saved DeepSeek 1214 run (`evals/results/models-v6/`). Each model also ran the reply check.
+- **Other models on v6:** one run of each of the 35 conversations, graded blind in the same batches as one saved DeepSeek 1214 run ([saved runs](https://github.com/theupcurious/sapa-agent/tree/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/models-v6)). Each model also ran the reply check.
 
   | Model | Passed | Median reply | Agent cost per conversation (list price) |
   |---|---|---|---|
@@ -49,7 +51,7 @@ This entry is the detailed engineering record. For a plain explanation, read [Th
   - Both new models fail E05: they refuse cash compensation without explaining that weather is outside the airline's control.
   - Ember also fails U02, with English sentences in Bahasa replies. In the same conversation it issued a travel credit the customer hadn't asked for. No check caught that, so `G-CONFIRM` now covers credits too. Replaying the 118 credits issued in all saved v6 runs, it holds back three, all unrequested: this one and two of DeepSeek's (R10, L01). The latest DeepSeek pass includes this change; the other two models have not been run again.
 - **Default:** v6 is now the version the demo opens on, on DeepSeek V4.1 Flash 1214, the model it was tested on. v1–v5 stay on 1017, the model behind their published results.
-- **Earlier passes (DeepSeek V4.1 Flash 1017 as agent, Claude Sonnet 5.5 as judge, 3 runs per case):** four full passes before the last four code changes. The fourth is kept in `evals/results/v6-1017/`.
+- **Earlier passes (DeepSeek V4.1 Flash 1017 as agent, Claude Sonnet 5.5 as judge, 3 runs per case):** four full passes before the last four code changes. Saved runs: [fourth pass](https://github.com/theupcurious/sapa-agent/tree/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/v6-1017), [v5 on the long cases](https://github.com/theupcurious/sapa-agent/blob/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/long/v5.json), [v5 on the unseen cases](https://github.com/theupcurious/sapa-agent/blob/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/unseen/v5.json).
 
   | Runs passed | Pass 1 | Pass 2 | Pass 3 | Pass 4 | v5 |
   |---|---|---|---|---|---|

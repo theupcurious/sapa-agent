@@ -6,15 +6,21 @@ import type { AgentVersionId } from "@/agent/types";
 import { Card, Pill, SectionTitle } from "./ui";
 import { VERSION_STORY } from "./VersionCard";
 import { ModelsSection, RegionalSection } from "./EvalStudies";
+import { REPO_URL } from "@/lib/repo";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-/** Inline Markdown used in CHANGELOG.md: **bold**, *italic* and `code`. */
+/** Inline Markdown used in CHANGELOG.md: **bold**, *italic*, `code` and [links](url). */
 function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g).map((part, i) => {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*)/g).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i} className="font-semibold text-fg">{part.slice(2, -2)}</strong>;
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
       return <code key={i} className="rounded bg-subtle px-1 py-px font-mono text-[11.5px] text-fg">{part.slice(1, -1)}</code>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (link) {
+      const href = link[2].startsWith("https://") ? link[2] : `${REPO_URL}/blob/main/${link[2]}`; // relative paths are files in the repo
+      return <a key={i} href={href} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">{link[1]}</a>;
+    }
     if (/^\*[^*\s][^*]*\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
     return part;
   });
