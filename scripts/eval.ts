@@ -52,7 +52,7 @@ const suite = path.basename(casesFile, ".json").replace(/-?cases$/, "");
 const cases = only ? allCases.filter((c) => only.includes(c.id)) : allCases;
 
 const call = createCaller();
-const config = modelConfig();
+const config = modelConfig(versionId);
 
 // --resume <file>: keep every completed run in that file and re-run only the ones that errored.
 // Settings must match, or the merged file would mix conditions.

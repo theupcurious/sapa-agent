@@ -56,7 +56,7 @@ The agent loop is provider-neutral, and two providers are built in:
 
 | Provider | Key | Default model |
 |---|---|---|
-| OpenRouter | `OPENROUTER_API_KEY` | `deepseek/deepseek-v4.1-flash-1017` (set `MODEL=deepseek/deepseek-v4-pro` for a stronger model) |
+| OpenRouter | `OPENROUTER_API_KEY` | `deepseek/deepseek-v4.1-flash-1214` for v6, `deepseek/deepseek-v4.1-flash-1017` for v1–v5: the model behind each version's results (`MODEL=deepseek/deepseek-v4-pro` runs every version on a stronger model) |
 | Anthropic | `ANTHROPIC_API_KEY`, or `ant auth login` locally | `claude-opus-5-5` (try `claude-sonnet-5-5` for lower cost) |
 
 With only `OPENROUTER_API_KEY` set, OpenRouter is used. Set `PROVIDER` to choose explicitly, and `MODEL` to choose the model. The [OpenRouter adapter](src/agent/openrouter.ts) translates the transcript to Chat Completions and back, so guardrails, traces and evals behave the same on both providers.
@@ -178,7 +178,7 @@ Reproduce one row with `MODEL=<openrouter id> JUDGE_MODEL=anthropic/claude-sonne
 
 ### Known issues
 
-The launch bar covers only the 18 main cases. The regional cases show two problems in v5, the version the demo uses by default. v6 fixes both in its test runs, and also checks replies for made-up claims, which lowers the risk without removing it (see [CHANGELOG.md](CHANGELOG.md)). v5 is not ready for a real pilot, even though it meets the bar. v6 has only been tested on conversations written for this project.
+The launch bar covers only the 18 main cases. The regional cases show two problems in v5. v6, the version the demo uses by default, fixes both in its test runs, and also checks replies for made-up claims, which lowers the risk without removing it (see [CHANGELOG.md](CHANGELOG.md)). v5 is not ready for a real pilot, even though it meets the bar. v6 has only been tested on conversations written for this project.
 
 **1. The agent promises what will happen after a handoff (R06, R07).** Amounts and entitlements come only from the policy engine. What a colleague will do after a handoff still comes from the model, and no tool returns it. The code-level guarantees hold in every run: no remedy is issued and the handoff always happens. The failure is in what the agent tells the customer. With DeepSeek V4.1 Flash (1017) as agent, v5 fails 5 of 6 runs of these two cases, and v4 fails 4 of 6.
 

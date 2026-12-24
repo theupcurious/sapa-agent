@@ -2,6 +2,9 @@ import type { Cabin } from "@/policy/types";
 
 export type AgentVersionId = "v1" | "v2" | "v3" | "v4" | "v5" | "v6";
 
+/** The version the demo opens on, and the one the chat API uses when none is given. */
+export const DEFAULT_VERSION: AgentVersionId = "v6";
+
 export type GuardrailId =
   | "G-AUTH"
   | "G-NO-UPGRADE"
