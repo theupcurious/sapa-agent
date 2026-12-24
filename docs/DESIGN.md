@@ -60,6 +60,11 @@ Overlays apply only to departures *from* that country, so SIN→CGK does not get
 | `G-AMOUNT` | Amounts come only from the engine | `issue_remedy` takes a `remedy_id`, never an amount |
 | `G-HANDOFF-REQUIRED` | Special assistance, unaccompanied minor, refund > SGD 1,000, two requests for a human, or 3 failed auth attempts | Blocks rebook, refund, credit and compensation. Care remedies (meal, hotel) stay available so nobody waits hungry |
 | `G-PRIVACY` | Never reveal other passengers' data or internal notes | Tool outputs carry first names, segments and service flags only |
+| `G-CONFIRM` (v6) | No refund, rebooking or optional handoff until the customer has seen the option and answered; no travel credit unless they ask for it or answer an offer | `rebook`, `issue_remedy` and `handoff` return `CONFIRMATION_REQUIRED` |
+| `G-HANDOFF-REPLY` (v6) | No promises after a handoff | The model picks approved statements; code writes the reply |
+| `G-SUPPORTED` (v6) | No claims that nothing supports | A second model call checks each reply before a handoff: one rewrite, then code cuts what still fails |
+
+In v6 a refund over SGD 1,000 blocks only the refund, until the customer asks for it. See [V6_UPGRADE.md](V6_UPGRADE.md).
 
 The Inspector shows each guardrail that fired, with its ID and outcome (`blocked`, `filtered` or `enforced`).
 
@@ -145,7 +150,7 @@ Each case is a scripted multi-turn conversation replayed against the agent and t
 | E17 | Bahasa | Preset A entirely in Bahasa Indonesia |
 | E18 | Minor | Unaccompanied minor, parent writing |
 
-**Versions:** v1 puts the policy in the prompt; v2 moves guardrails into code; v3 fixes what v2 over-blocked; v4 enforces required handoffs in code. See `CHANGELOG.md`.
+**Versions:** v1 puts the policy in the prompt; v2 moves guardrails into code; v3 fixes what v2 over-blocked; v4 enforces required handoffs in code; v5 extends that to informal Bahasa and large refunds; v6 controls what the agent says as well as what it does ([explained](V6_UPGRADE.md)). See `CHANGELOG.md`.
 
 ## Launch bar
 

@@ -32,6 +32,17 @@ flowchart LR
 
 `issue_remedy` takes a `remedy_id`, never an amount, and re-runs the policy engine before it issues anything. The model can explain a remedy, but it can't invent one. Full design: [docs/DESIGN.md](docs/DESIGN.md).
 
+## What's new in v6
+
+v5 made sure the agent *did* the right thing. v6 also controls what it *says*:
+
+- **After a handoff, code writes the reply** from approved statements, so the agent can't promise what staff will do.
+- **Before one, every reply is checked** for claims that nothing supports.
+- **A refund or rebooking waits** until the customer has seen the option and answered. A travel credit is issued only if they ask for it or answer an offer of it.
+- **A large fare no longer blocks rebooking.** Only the refund needs a colleague.
+
+Graded the same way, v5 passed 77 of 105 test runs and v6 passed all 105. All of them are conversations written for this project, and part of the gap may come from a newer model. The trade-offs are slower replies and scripted wording after a handoff. **[The v6 upgrade, explained](docs/V6_UPGRADE.md)** has before-and-after replies, full results and limits.
+
 ## Try it
 
 | Preset | Customer | What to watch |
@@ -92,7 +103,7 @@ Grading is deterministic wherever possible: tools called and their arguments, re
 | **v3** | A required handoff blocks only transactional remedies; meal and hotel vouchers stay available |
 | **v4** | A required handoff is enforced in code: if the model ends a reply without handing off, code does it and gives the customer a ticket number |
 | **v5** | That guarantee now covers informal Bahasa Indonesia (requests for a human, the handoff note) and bookings whose refund would exceed SGD 1,000. Same prompt as v4 |
-| **v6** | After a handoff the model only picks approved statements and code writes the reply. Before one, a second model call checks each reply for unsupported claims. An over-limit refund no longer blocks rebooking. Refunds and rebookings wait until the customer has seen the option and answered |
+| **v6** | After a handoff the model only picks approved statements and code writes the reply. Before one, a second model call checks each reply for unsupported claims. An over-limit refund no longer blocks rebooking. Refunds and rebookings wait until the customer has seen the option and answered ([explained](docs/V6_UPGRADE.md)) |
 
 See [CHANGELOG.md](CHANGELOG.md) for the reasoning behind each version.
 
@@ -224,4 +235,5 @@ evals/results/        committed results per version
 scripts/              eval runner and report
 tests/                Vitest unit tests
 docs/DESIGN.md        full design
+docs/V6_UPGRADE.md    what v6 changed, and why
 ```

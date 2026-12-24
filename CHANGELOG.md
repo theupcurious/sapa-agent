@@ -4,6 +4,8 @@ One entry per agent version: what changed, why, and which eval cases moved. Resu
 
 ## v6: no promises after a handoff, and no action before a yes
 
+This entry is the detailed engineering record. For a plain explanation, read [The v6 upgrade, explained](docs/V6_UPGRADE.md).
+
 - **Changed (code):**
   - After a handoff the model no longer writes to the customer. It picks approved statements by id through a new `handoff_reply` tool, and code writes them in English, Mandarin or Bahasa Indonesia, with every status, amount, ticket and time filled in from the session and the policy engine (`src/agent/handoffReply.ts`). Anything the model wrote itself in that turn is withheld and shown in the trace (`G-HANDOFF-REPLY`).
   - The `handoff` tool returns what is and isn't confirmed, such as `refund: not_approved` and `airport_escort: not_confirmed`.
