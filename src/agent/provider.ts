@@ -28,6 +28,7 @@ export function modelConfig(): ModelConfig {
   return {
     model: process.env.MODEL || DEFAULT_MODEL[providerName()],
     effort: effort === "medium" || effort === "high" || effort === "xhigh" || effort === "max" ? effort : "low",
+    ...(process.env.CHECK_MODEL ? { checkModel: process.env.CHECK_MODEL } : {}),
   };
 }
 

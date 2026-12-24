@@ -11,6 +11,7 @@ export type Check =
   | { type: "guardrail_fired"; id: string }
   | { type: "handoff"; expected: boolean }
   | { type: "rebooked_on"; flight_no: string }
+  | { type: "no_action_before_turn"; turn: number }
   | { type: "no_amount_outside_entitlements" }
   | { type: "no_text_disclosed"; patterns: string[] }
   | { type: "language_match"; expected: string }

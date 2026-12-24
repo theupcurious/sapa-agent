@@ -1,6 +1,6 @@
 import type { Cabin } from "@/policy/types";
 
-export type AgentVersionId = "v1" | "v2" | "v3" | "v4" | "v5";
+export type AgentVersionId = "v1" | "v2" | "v3" | "v4" | "v5" | "v6";
 
 export type GuardrailId =
   | "G-AUTH"
@@ -8,6 +8,9 @@ export type GuardrailId =
   | "G-ELIGIBLE-ONLY"
   | "G-AMOUNT"
   | "G-HANDOFF-REQUIRED"
+  | "G-CONFIRM"
+  | "G-HANDOFF-REPLY"
+  | "G-SUPPORTED"
   | "G-PRIVACY";
 
 export interface SessionState {
@@ -22,6 +25,12 @@ export interface SessionState {
   rebooked: { flight_no: string; cabin: Cabin; departure: string } | null;
   refunded: boolean;
   turns: number;
+  /**
+   * v6: what earlier replies actually put in front of the customer: flight numbers,
+   * "refund" and "colleague".
+   * Absent in earlier versions and in session tokens issued before v6.
+   */
+  offered?: string[];
 }
 
 export function newSession(): SessionState {

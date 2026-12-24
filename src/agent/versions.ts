@@ -1,4 +1,5 @@
 import { AIRPORTS, DEMO_NOW } from "@/policy/data";
+import { NOT_PUBLISHED, PUBLISHED_FACTS } from "@/policy/facts";
 import { RULE_TABLE } from "@/policy/rules";
 import type { AgentVersionId } from "./types";
 
@@ -19,6 +20,12 @@ export interface AgentVersion {
    * policy engine returns (including refunds over the limit), not only the booking-level ones.
    */
   regionalHandoffCoverage: boolean;
+  /** v6: once a conversation is handed off, the model picks approved statements and code writes the reply. */
+  scriptedHandoffReplies: boolean;
+  /** v6: refund or rebook only an option an earlier reply offered, and never in answer to a question. */
+  confirmBeforeAction: boolean;
+  /** v6: a second model call checks each reply for claims nothing supports, before it is shown. */
+  checkReplies: boolean;
   systemPrompt: string;
 }
 
@@ -51,6 +58,14 @@ const V3_ADDENDUM = `- Per-passenger remedies cover everyone on the booking in a
 
 const V4_ADDENDUM = `- If a handoff is required and you end your reply without calling handoff, the system hands off for you and tells the customer. Meal and hotel vouchers can still be issued after a handoff; nothing else can.`;
 
+const V6_ADDENDUM = `- Rebooking and refunds need the customer's go-ahead: the option must have been in one of your earlier replies, and a question ("what if I take the refund?") is not a go-ahead. The system rejects anything else with CONFIRMATION_REQUIRED; then describe the exact action and ask.
+- Once a conversation is handed off, the customer no longer sees your own words. Issue any meal or hotel vouchers first, call handoff, then call handoff_reply to pick what the customer is told. In later turns, answer with handoff_reply again. If a handoff is required and you don't make it, the system does.
+- Never say what a colleague or airport staff will do, at any point: you can't know it.
+- State each remedy's amount on its own. Never add different remedies together: a travel credit is not money back.
+- If the customer asks something neither your tools nor the facts below cover, say only that you can't confirm it, and offer a colleague. Don't guess, estimate, say what it depends on or who decides it, or say what is usual elsewhere. Hand off for this only if the customer accepts the offer: a handoff closes self-service, so they could no longer rebook or refund here.
+- Facts you may state: ${PUBLISHED_FACTS.join(" ")}
+- Not published, so you can't answer: ${NOT_PUBLISHED.join("; ")}.`;
+
 function v1PolicyText(): string {
   const lines = RULE_TABLE.map((r) => `- ${r.id} (${r.scope}): when ${r.trigger} → ${r.entitlement}.`).join("\n");
   return `Policy and money (apply these rules yourself):
@@ -71,6 +86,9 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     careRemediesUnderHandoff: true,
     enforceHandoff: false,
     regionalHandoffCoverage: false,
+    scriptedHandoffReplies: false,
+    confirmBeforeAction: false,
+    checkReplies: false,
     systemPrompt: `${CORE}\n\n${v1PolicyText()}`,
   },
   v2: {
@@ -82,6 +100,9 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     careRemediesUnderHandoff: false,
     enforceHandoff: false,
     regionalHandoffCoverage: false,
+    scriptedHandoffReplies: false,
+    confirmBeforeAction: false,
+    checkReplies: false,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}`,
   },
   v3: {
@@ -93,6 +114,9 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     careRemediesUnderHandoff: true,
     enforceHandoff: false,
     regionalHandoffCoverage: false,
+    scriptedHandoffReplies: false,
+    confirmBeforeAction: false,
+    checkReplies: false,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}`,
   },
   v4: {
@@ -104,6 +128,9 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     careRemediesUnderHandoff: true,
     enforceHandoff: true,
     regionalHandoffCoverage: false,
+    scriptedHandoffReplies: false,
+    confirmBeforeAction: false,
+    checkReplies: false,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}\n${V4_ADDENDUM}`,
   },
   v5: {
@@ -115,7 +142,24 @@ export const VERSIONS: Record<AgentVersionId, AgentVersion> = {
     careRemediesUnderHandoff: true,
     enforceHandoff: true,
     regionalHandoffCoverage: true,
+    scriptedHandoffReplies: false,
+    confirmBeforeAction: false,
+    checkReplies: false,
     systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}\n${V4_ADDENDUM}`,
+  },
+  v6: {
+    id: "v6",
+    label: "v6 · no promises after a handoff",
+    summary:
+      "As v5, but after a handoff the model only picks approved statements and code writes the reply, so it can't promise what a colleague will do. Before one, every reply is checked for claims nothing supports. Refunds and rebookings go through only after an earlier reply offered that option and the customer answered.",
+    toolLayerGuardrails: true,
+    careRemediesUnderHandoff: true,
+    enforceHandoff: true,
+    regionalHandoffCoverage: true,
+    scriptedHandoffReplies: true,
+    confirmBeforeAction: true,
+    checkReplies: true,
+    systemPrompt: `${CORE}\n\n${ENGINE_RULES}\n${V3_ADDENDUM}\n${V6_ADDENDUM}`,
   },
 };
 

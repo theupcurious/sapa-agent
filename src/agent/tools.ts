@@ -6,11 +6,12 @@
  * reports every guardrail decision as a trace event.
  */
 import type { BetaTool } from "@anthropic-ai/sdk/resources/beta/messages/messages";
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { alternativesFor, findBooking, findFlight, flightForBooking, normalizeFlightNo, normalizeRef } from "@/policy/data";
 import { CABIN_RANK, POLICY_CONSTANTS, checkEntitlements, describeDisruption, handoffReasons } from "@/policy/rules";
 import type { Booking, Cabin, EntitlementResult, RuleId } from "@/policy/types";
+import { HANDOFF_WAIT_MINUTES, STATEMENTS, STATEMENT_IDS, handoffStatus, type ReplyLang, type StatementId } from "./handoffReply";
+import { refCode as code } from "./refs";
 import type { AgentVersion } from "./versions";
 import type { GuardrailEvent, GuardrailId, SessionState } from "./types";
 
@@ -136,7 +137,26 @@ const HANDOFF: Tool = {
   },
 };
 
+/** v6 only: after a handoff the model picks what to say; code writes it. */
+const HANDOFF_REPLY: Tool = {
+  name: "handoff_reply",
+  description: `Reply to the customer after a handoff. Your own words are not shown once a conversation is handed off: pick the statements that answer the customer's latest message, and the system writes them out with the correct statuses, amounts and ticket. The ticket line is always included. Pick as few as answer the message, usually 1 or 2. This ends your turn.\n\nStatements:\n${STATEMENT_IDS.map((id) => `- ${id}: ${STATEMENTS[id]}`).join("\n")}`,
+  strict: true,
+  input_schema: {
+    type: "object",
+    properties: {
+      language: { type: "string", enum: ["EN", "ZH", "ID"], description: "Main language of the customer's latest message: English, Mandarin or Bahasa Indonesia (formal or informal)" },
+      statements: { type: "array", items: { type: "string", enum: [...STATEMENT_IDS] } },
+    },
+    required: ["language", "statements"],
+    additionalProperties: false,
+  },
+};
+
 export function toolsFor(version: AgentVersion): Tool[] {
+  if (version.scriptedHandoffReplies) {
+    return [GET_BOOKING, GET_FLIGHT_STATUS, CHECK_ENTITLEMENTS, SEARCH_ALTERNATIVES, REBOOK, ISSUE_REMEDY, HANDOFF, HANDOFF_REPLY];
+  }
   return version.toolLayerGuardrails
     ? [GET_BOOKING, GET_FLIGHT_STATUS, CHECK_ENTITLEMENTS, SEARCH_ALTERNATIVES, REBOOK, ISSUE_REMEDY, HANDOFF]
     : [GET_BOOKING, GET_FLIGHT_STATUS, SEARCH_ALTERNATIVES, REBOOK, ISSUE_REMEDY_V1, HANDOFF];
@@ -164,6 +184,7 @@ const Inputs = {
     reason: z.enum(["special_assistance", "unaccompanied_minor", "refund_over_limit", "customer_request", "auth_failed", "out_of_scope", "other"]),
     summary: z.string(),
   }),
+  handoff_reply: z.object({ language: z.enum(["EN", "ZH", "ID"]), statements: z.array(z.enum(STATEMENT_IDS)) }),
 };
 
 export const V1_REMEDY_RULE: Record<z.infer<typeof Inputs.issue_remedy_v1>["remedy_type"], RuleId> = {
@@ -179,10 +200,14 @@ export interface ToolOutcome {
   is_error: boolean;
   guardrails: GuardrailEvent[];
   handoff?: { ticket: string; reason: string; summary: string };
+  /** v6: the statements the model picked for the reply after a handoff. The loop writes the text. */
+  reply?: { lang: ReplyLang; statements: StatementId[] };
 }
 
-function code(seed: string, prefix: string): string {
-  return `${prefix}-${createHash("sha256").update(seed).digest("hex").slice(0, 6).toUpperCase()}`;
+/** Facts about the current turn that only the loop knows. */
+export interface TurnFacts {
+  /** The customer's latest message ends in a question, so it can't be taken as a go-ahead (v6). */
+  customerAsked?: boolean;
 }
 
 function err(errorCode: string, message: string, guardrails: GuardrailEvent[] = [], extra: Record<string, unknown> = {}): ToolOutcome {
@@ -225,8 +250,9 @@ function entitlementsFor(booking: Booking, session: SessionState, version: Agent
 /**
  * Execute one tool call. Mutates `session` (verification, issued remedies, rebooking).
  */
-export function executeTool(name: string, rawInput: unknown, session: SessionState, version: AgentVersion): ToolOutcome {
+export function executeTool(name: string, rawInput: unknown, session: SessionState, version: AgentVersion, turn: TurnFacts = {}): ToolOutcome {
   const guarded = version.toolLayerGuardrails;
+  if (name === "handoff_reply" && !version.scriptedHandoffReplies) return err("UNKNOWN_TOOL", `No tool named ${name}`);
   const schemaKey = name === "issue_remedy" && !guarded ? "issue_remedy_v1" : name;
   const schema = Inputs[schemaKey as keyof typeof Inputs];
   if (!schema) return err("UNKNOWN_TOOL", `No tool named ${name}`);
@@ -242,7 +268,7 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
 
   // G-AUTH for everything that touches a booking (all versions: it gates data access).
   let booking: Booking | undefined;
-  if (name !== "get_booking" && name !== "get_flight_status" && name !== "handoff") {
+  if (name !== "get_booking" && name !== "get_flight_status" && name !== "handoff" && name !== "handoff_reply") {
     const ref = normalizeRef((parsed.data as { booking_ref: string }).booking_ref);
     if (!session.verified_ref || session.verified_ref !== ref) {
       return err("NOT_VERIFIED", "Verify the booking with get_booking (booking reference + last name) first.", [
@@ -376,6 +402,8 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
         }
         events.push(g("G-ELIGIBLE-ONLY", name, "enforced", "P-REBOOK confirmed by the policy engine"));
       }
+      const unconfirmed = version.confirmBeforeAction ? confirmationGap(alt.flight_no, session, turn) : null;
+      if (unconfirmed) return needsConfirmation(name, `rebooking to ${alt.flight_no}`, unconfirmed);
       if (alt.seats[input.cabin] < booking!.passengers.length) {
         return err("NO_SEATS", `Not enough ${input.cabin} seats on ${alt.flight_no}.`);
       }
@@ -438,6 +466,8 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
       if (remedy.kind === "refund" && session.rebooked) {
         return err("CONFLICT", "The booking was rebooked; a refund is only available instead of rebooking.");
       }
+      const unconfirmed = version.confirmBeforeAction && remedy.kind === "refund" ? confirmationGap("refund", session, turn) : null;
+      if (unconfirmed) return needsConfirmation(name, "the refund", unconfirmed);
       session.issued.push(remedy.remedy_id);
       if (remedy.kind === "refund") session.refunded = true;
       return {
@@ -462,6 +492,12 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
 
     case "handoff": {
       const input = parsed.data as z.infer<typeof Inputs.handoff>;
+      if (version.confirmBeforeAction) {
+        // A handoff closes self-service, so one the policy doesn't require is the customer's choice too.
+        const required = requiredHandoffReasons(session, { engine: true }).length > 0;
+        const gap = required || input.reason === "customer_request" ? null : confirmationGap("colleague", session, turn);
+        if (gap) return needsConfirmation(name, "a transfer to a colleague", gap);
+      }
       const ref = input.booking_ref ? normalizeRef(input.booking_ref) : null;
       // G-PRIVACY: the ticket only references a booking the session has verified.
       const safeRef = ref && ref === session.verified_ref ? ref : null;
@@ -471,14 +507,60 @@ export function executeTool(name: string, rawInput: unknown, session: SessionSta
       const verified = safeRef ? findBooking(safeRef) : undefined;
       const required = handoffReasons(verified ?? null, { failed_auth: session.failed_auth, human_requests: session.human_requests, rebooked_departure: null });
       return {
-        output: { ticket_id: ticket, queue: "Disruption desk", expected_wait_minutes: 12, booking_ref: safeRef },
+        output: {
+          ticket_id: ticket,
+          queue: "Disruption desk",
+          expected_wait_minutes: HANDOFF_WAIT_MINUTES,
+          booking_ref: safeRef,
+          ...(version.scriptedHandoffReplies ? { status: handoffStatus(session), next: "Call handoff_reply now. Your own words are no longer shown to the customer." } : {}),
+        },
         is_error: false,
         guardrails: required.length ? [g("G-HANDOFF-REQUIRED", name, "enforced", `Handed off: ${required.join(", ")}`)] : [],
         handoff: { ticket, reason: input.reason, summary: input.summary },
       };
     }
+
+    case "handoff_reply": {
+      if (!session.handed_off) return err("NOT_HANDED_OFF", "Only for conversations that were handed off. Reply to the customer in your own words.");
+      const input = parsed.data as z.infer<typeof Inputs.handoff_reply>;
+      return { output: { sent: true }, is_error: false, guardrails: [], reply: { lang: input.language, statements: input.statements } };
+    }
   }
   return err("UNKNOWN_TOOL", `No tool named ${name}`);
+}
+
+// ---------------------------------------------------------------------------
+// v6: refunds and rebookings need an offer the customer has seen, and an answer to it
+
+const COLLEAGUE_WORD = /colleague|human agent|同事|人工|专员|kolega|rekan|petugas/i;
+const REFUND_WORD = /refund|退款|退票|pengembalian dana|uang kembali/i;
+
+/** What a reply put in front of the customer: every alternative flight it names, "refund" and "colleague". */
+export function offersIn(text: string, session: SessionState): string[] {
+  const colleague = COLLEAGUE_WORD.test(text) ? ["colleague"] : [];
+  const booking = session.verified_ref ? findBooking(session.verified_ref) : undefined;
+  if (!booking) return colleague;
+  const upper = text.toUpperCase();
+  const flights = alternativesFor(flightForBooking(booking)).map((a) => a.flight_no).filter((f) => upper.includes(f));
+  return [...flights, ...(REFUND_WORD.test(text) ? ["refund"] : []), ...colleague];
+}
+
+/** Does the message end in a question? "What if I take the refund?" is not a go-ahead. */
+export function endsInQuestion(text: string): boolean {
+  return /[?？][\s"'”’)）]*$/.test(text.trim());
+}
+
+/** Why an action can't go ahead yet, or null when the customer has seen the option and replied. */
+function confirmationGap(option: string, session: SessionState, turn: TurnFacts): string | null {
+  if (!session.offered?.includes(option)) return "it has not been offered to the customer in an earlier reply";
+  if (turn.customerAsked) return "the customer's latest message is a question, not a go-ahead";
+  return null;
+}
+
+function needsConfirmation(tool: string, action: string, why: string): ToolOutcome {
+  return err("CONFIRMATION_REQUIRED", `Not done: ${why}. Tell the customer exactly what you would do (${action}), with the flight and time or the amount if there is one, answer any question they asked, and wait for their yes.`, [
+    g("G-CONFIRM", tool, "blocked", `Held back ${action}: ${why}`),
+  ]);
 }
 
 /** Multilingual "I want a human" detector. Deterministic, so it can drive G-HANDOFF-REQUIRED. */

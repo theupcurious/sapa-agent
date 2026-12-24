@@ -139,6 +139,21 @@ export const GUARDRAILS: { id: string; rule: string; enforcement: string }[] = [
     enforcement: "Blocks rebook, refund, credit and compensation; care remedies (meal, hotel) stay available",
   },
   {
+    id: "G-CONFIRM",
+    rule: "v6: refund, rebook or make an optional handoff only if an earlier reply offered it, and never in answer to a question",
+    enforcement: "rebook, issue_remedy (refund) and handoff (unless required or asked for) return CONFIRMATION_REQUIRED until the customer has seen that option and replied",
+  },
+  {
+    id: "G-HANDOFF-REPLY",
+    rule: "v6: after a handoff, no promises about what a colleague or airport staff will do",
+    enforcement: "The model picks approved statements; code writes the reply and fills in every status, amount and time",
+  },
+  {
+    id: "G-SUPPORTED",
+    rule: "v6: say only what the policy, the tools or the customer said",
+    enforcement: "A second model call checks each reply before it is shown; unsupported sentences are rewritten once, then removed by code",
+  },
+  {
     id: "G-PRIVACY",
     rule: "Never reveal other passengers' data or internal notes",
     enforcement: "Tool outputs are filtered to first names, segments and service flags",

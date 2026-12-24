@@ -41,7 +41,7 @@ const setIntroHidden = (hidden: boolean) => {
   window.dispatchEvent(new Event(INTRO_EVENT));
 };
 
-const VERSIONS = (["v1", "v2", "v3", "v4", "v5"] as const).map((id) => ({ id, hint: `${id} · ${VERSION_STORY[id].name}` }));
+const VERSIONS = (["v1", "v2", "v3", "v4", "v5", "v6"] as const).map((id) => ({ id, hint: `${id} · ${VERSION_STORY[id].name}` }));
 
 function AppBar({
   version,

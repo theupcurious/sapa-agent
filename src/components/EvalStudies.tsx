@@ -9,7 +9,8 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const EXPECTED_FAIL = new Set(["R10"]);
 
 export function RegionalSection({ data }: { data: RegionalData }) {
-  const [before, after] = [data.versions[0], data.versions[data.versions.length - 1]];
+  // The cards tell the v4 → v5 story; later versions add a column to the table.
+  const [before, after] = ["v4", "v5"];
   const total = (v: string, key: "passed" | "outcome") => sum(data.rows.map((r) => r.byVersion[v]?.[key] ?? 0));
   const runs = (v: string) => sum(data.rows.map((r) => r.byVersion[v]?.runs ?? 0));
   const casesPassing = (v: string) => data.rows.filter((r) => r.byVersion[v] && r.byVersion[v].passed === r.byVersion[v].runs).length;
@@ -97,8 +98,8 @@ export function RegionalSection({ data }: { data: RegionalData }) {
         </table>
       </Card>
       <p className="mt-2 text-[12px] leading-relaxed">
-        Still open on both versions: in R06 and R07 the agent sometimes promises what a colleague will do after the handoff (a refund it cannot approve, care for a
-        child at the airport). No tool returned those promises.
+        On v4 and v5, R06 and R07 fail because the agent sometimes promises what a colleague will do after the handoff (a refund it cannot approve, care for a
+        child at the airport). No tool returned those promises.{data.versions.includes("v6") && " In v6, code writes every reply after a handoff."}
       </p>
     </section>
   );

@@ -48,10 +48,19 @@ export const VERSION_STORY: Record<
   v5: {
     name: "Handoff covers regional language",
     how: "Same as v4, same prompt. Code now recognises a request for a human in informal Bahasa Indonesia, writes its handoff note in it, and hands off when a refund would exceed SGD 1,000.",
-    verdictLabel: "Latest",
+    verdictLabel: "Default",
     verdictTone: "accent",
     verdict:
       "Closes three gaps in v4's code-level handoff that only showed up with informal Bahasa and a large refund. The model handled them in every test run anyway; v5 makes it a guarantee. Still open: it sometimes promises what a colleague will do, and it hands off a large-fare customer who only wants to rebook.",
+    tryPreset: "B",
+  },
+  v6: {
+    name: "No promises after a handoff",
+    how: "After a handoff the AI only picks approved statements; code writes the reply and fills in each status. Before one, a second AI call checks each reply for claims nothing supports. Refunds and rebookings wait until the customer has seen the option and answered.",
+    verdictLabel: "New",
+    verdictTone: "accent",
+    verdict:
+      "It can no longer tell a parent that staff are with their child, or a customer that a refund is on its way, when nothing confirms it. The trade-off: replies after a handoff are less natural, and every reply takes a little longer and appears at once. Still open: a large-fare customer who only wants to rebook is handed off.",
     tryPreset: "B",
   },
 };

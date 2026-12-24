@@ -16,7 +16,7 @@ export type SlimResults = Omit<EvalResultsFile, "cases"> & {
   }[];
 };
 
-/** One regional case, v4 against v5: runs passing all checks, and runs passing everything but the guardrail check. */
+/** One regional case across versions: runs passing all checks, and runs passing everything but the guardrail check. */
 export interface RegionalRow {
   id: string;
   title: string;
@@ -105,7 +105,9 @@ async function loadRegional(root: string): Promise<RegionalData | null> {
       }),
     ),
   }));
+  // The page compares v4 with v5 on this number; later versions only add a table column.
   const autoHandoffs = files
+    .filter((f) => f.version === "v4" || f.version === "v5")
     .flatMap(allRuns)
     .filter((r) => r.events.some((e) => e.type === "tool_call" && String(e.id).startsWith("auto-handoff"))).length;
   return { versions: files.map((f) => f.version), judge: modelName(files[0].judge_model), rows, autoHandoffs };

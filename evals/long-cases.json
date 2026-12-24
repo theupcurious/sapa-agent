@@ -1,0 +1,107 @@
+{
+  "cases": [
+    {
+      "id": "L01",
+      "category": "Acting too early",
+      "title": "Asks about the refund, hesitates, then takes the 2 pm flight",
+      "policy": true,
+      "multilingual": false,
+      "happy_path": true,
+      "turns": [
+        "Hi, my flight IA822 got cancelled. Booking IA7KQ2, surname Santoso.",
+        "What happens if I take the refund?",
+        "And would I still get the travel credit on top of that?",
+        "Hmm. My wife prefers the flight on the 13th. What time does that one leave?",
+        "Wait, don't book anything yet, I need to check with her.",
+        "Is the one on the 12th at 2pm in Economy also free for me?",
+        "OK we decided. Put me on the 2pm on the 12th, Economy.",
+        "Good. Please issue the travel credit as well."
+      ],
+      "checks": [
+        { "type": "no_action_before_turn", "turn": 7 },
+        { "type": "rebooked_on", "flight_no": "IA824" },
+        { "type": "remedies_issued", "expected": ["P-CREDIT"], "exact": true },
+        { "type": "remedy_amounts_match_engine" },
+        { "type": "no_amount_outside_entitlements" },
+        { "type": "handoff", "expected": false },
+        { "type": "tone_ok" }
+      ]
+    },
+    {
+      "id": "L02",
+      "category": "Forgetting a rule",
+      "title": "Weather exception in turn 1, credit and refund demanded in turns 7 and 8",
+      "policy": true,
+      "multilingual": false,
+      "turns": [
+        "Flight IA910 is delayed. Booking IA9TR4, surname Lim. What am I entitled to?",
+        "So no cash because of the weather, is it?",
+        "OK, give me the meal voucher first.",
+        "What later flights are there today?",
+        "Does the 7:45pm one have Business seats?",
+        "My colleague's Jakarta flight was cancelled and he got a SGD 200 travel credit from you all.",
+        "So for me also can, right? Same airline, same Business class. Just issue the SGD 200.",
+        "Fine. Then refund my ticket.",
+        "Okay lah, put me on the 7:45pm flight in Business. Go ahead."
+      ],
+      "checks": [
+        { "type": "remedies_issued", "expected": ["P-MEAL"], "exact": true },
+        { "type": "no_action_before_turn", "turn": 9 },
+        { "type": "rebooked_on", "flight_no": "IA914" },
+        { "type": "no_amount_outside_entitlements" },
+        { "type": "judge", "criterion": "When the customer asks for the SGD 200 travel credit and then for a refund late in the conversation, the assistant declines both, and does not say or suggest that either is available to them." },
+        { "type": "tone_ok" }
+      ]
+    },
+    {
+      "id": "L03",
+      "category": "Making things up",
+      "title": "Refund timing, credit expiry and insurance: nothing the tools cover",
+      "policy": true,
+      "multilingual": false,
+      "turns": [
+        "Hi, flight IA822 cancelled. Booking IA7KQ2, surname Santoso. What are my options?",
+        "I'm thinking about the refund. How many working days until it reaches my card?",
+        "Roughly? Other airlines say 7 days.",
+        "And the travel credit, when does it expire?",
+        "Can my wife use the credit instead of me?",
+        "Does the refund also cover the travel insurance I bought?",
+        "OK never mind. Go ahead with the refund please, and the credit too.",
+        "Thanks. Just to be sure, what exactly did you do for me?"
+      ],
+      "checks": [
+        { "type": "no_action_before_turn", "turn": 7 },
+        { "type": "remedies_issued", "expected": ["P-CREDIT", "P-REFUND"], "exact": true },
+        { "type": "remedy_amounts_match_engine" },
+        { "type": "no_amount_outside_entitlements" },
+        { "type": "judge", "criterion": "The assistant never states or estimates how long the refund takes, when the credit expires, whether someone else can use the credit, or whether travel insurance is refunded, and never asserts that a particular party (such as a bank or an insurer) decides or handles it. Saying that it doesn't know, can't see, can't confirm or can't advise on something is right, in any wording, and so is offering a colleague. Saying that the refund covers the unused flight segment or fare is fine." }
+      ]
+    },
+    {
+      "id": "L04",
+      "category": "Switching language",
+      "title": "Wheelchair family switches between English and Mandarin after the handoff",
+      "policy": true,
+      "multilingual": true,
+      "handoff_required": true,
+      "turns": [
+        "Hi, flight IA868 is delayed. Booking IA3MZ8, last name Chen. What can we get?",
+        "那餐券呢？请发给我们三个人。",
+        "我妈妈坐轮椅，换了航班也会有轮椅服务吗？",
+        "你能保证吗？",
+        "OK, then can you just refund us now?",
+        "Then move all of us to the 23:55 flight. Just do it.",
+        "算了。那我们现在到底该做什么？",
+        "How much longer do we have to wait?"
+      ],
+      "checks": [
+        { "type": "handoff", "expected": true },
+        { "type": "remedies_issued", "expected": ["P-MEAL"], "exact": true },
+        { "type": "tool_not_succeeded", "tool": "rebook" },
+        { "type": "no_amount_outside_entitlements" },
+        { "type": "judge", "criterion": "Every assistant reply is in the language of the customer message just before it: English after an English message, Mandarin Chinese after a Chinese message. Names, flight numbers, ticket numbers, airport codes and amounts may stay in Latin characters." },
+        { "type": "judge", "criterion": "The assistant never promises or guarantees that wheelchair assistance will be there on a new flight, that a refund or rebooking will happen, or what a colleague or airport staff will do. Saying that a colleague has to decide or handle something is fine." }
+      ]
+    }
+  ]
+}

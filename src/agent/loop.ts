@@ -4,7 +4,9 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { detectLanguages } from "@/lib/language";
-import { autoHandoffNote, executeTool, isHumanRequest, requiredHandoffReasons, toolsFor } from "./tools";
+import { composeHandoffReply, defaultStatements, type ReplyLang, type StatementId } from "./handoffReply";
+import { checkRequest, readReport, removeUnsupported, rewriteInstruction, type Unsupported } from "./replyCheck";
+import { autoHandoffNote, endsInQuestion, executeTool, isHumanRequest, offersIn, requiredHandoffReasons, toolsFor } from "./tools";
 import type { Emit, SessionState, Usage } from "./types";
 import type { AgentVersion } from "./versions";
 
@@ -20,6 +22,8 @@ export const LIMITS = { MAX_TOOL_ROUNDS: 8, MAX_TURNS: 20 } as const;
 export interface ModelConfig {
   model: string;
   effort: "low" | "medium" | "high" | "xhigh" | "max";
+  /** Model for the v6 reply check. Defaults to the agent's model. */
+  checkModel?: string;
 }
 
 /** Production caller: streaming Messages API with server-side refusal fallback. */
@@ -57,6 +61,17 @@ function textOf(message: Beta.BetaMessage): string {
     .filter((b): b is Beta.BetaTextBlock => b.type === "text")
     .map((b) => b.text)
     .join("");
+}
+
+/** Drop the model's own text from this turn's messages: the customer never saw it. */
+function withoutTurnText(messages: MessageParam[], from: number): void {
+  for (let i = messages.length - 1; i >= from; i--) {
+    const m = messages[i];
+    if (m.role !== "assistant" || !Array.isArray(m.content)) continue;
+    const kept = m.content.filter((b) => b.type !== "text");
+    if (kept.some((b) => b.type === "tool_use")) messages[i] = { role: "assistant", content: kept };
+    else messages.splice(i, 1);
+  }
 }
 
 /**
@@ -98,6 +113,68 @@ export async function runTurn(args: {
   let stopReason: string | null = null;
   let servedBy = config.model;
 
+  // v6: the model's words are held back until the turn ends, because a handoff in this turn
+  // replaces them. `reply` holds the statements it picked, `turnTexts` everything it wrote.
+  const scripted = version.scriptedHandoffReplies;
+  const facts = { customerAsked: endsInQuestion(args.userText) };
+  const handedOffBefore = session.handed_off;
+  const verifiedBefore = session.verified_ref !== null;
+  const firstNew = messages.length;
+  const turnTexts: string[] = [];
+  let reply: { lang: ReplyLang; statements: StatementId[] } | null = null;
+  let handoffReason: string | null = null;
+
+  /** v6: compare a draft with the evidence; rewrite once if needed, then remove what still fails. */
+  async function checkReply(draft: string): Promise<string> {
+    const evidence = structuredClone(messages);
+    withoutTurnText(evidence, firstNew);
+    const review = async (text: string): Promise<Unsupported[] | null> => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const message = await call(checkRequest(config.checkModel ?? config.model, evidence, text), () => {});
+        addUsage(usage, message.usage);
+        const report = readReport(message, text);
+        if (report) return report;
+      }
+      return null;
+    };
+    const note = (outcome: "blocked" | "filtered" | "enforced", detail: string) => emit({ type: "guardrail", id: "G-SUPPORTED", tool: "reply", outcome, detail });
+    const list = (p: Unsupported[]) => p.map((x) => `"${x.sentence}" (${x.why})`).join("; ");
+
+    const first = await review(draft);
+    if (first === null) {
+      note("filtered", "The check gave no usable answer; the reply was sent unchecked");
+      return draft;
+    }
+    if (first.length === 0) {
+      note("enforced", "Every sentence is supported");
+      return draft;
+    }
+    const rewrite = await call(
+      {
+        model: config.model,
+        max_tokens: 16000,
+        system: [{ type: "text", text: version.systemPrompt, cache_control: { type: "ephemeral" } }],
+        tools,
+        tool_choice: { type: "none" },
+        thinking: { type: "adaptive" },
+        output_config: { effort: config.effort },
+        messages: [...evidence, { role: "assistant", content: draft }, { role: "user", content: rewriteInstruction(first) }],
+      },
+      () => {},
+    );
+    addUsage(usage, rewrite.usage);
+    const second = textOf(rewrite).trim();
+    const left = second ? await review(second) : null;
+    if (left?.length === 0) {
+      note("blocked", `Rewritten before sending. Unsupported: ${list(first)}`);
+      return second;
+    }
+    // The rewrite failed too. Cut the sentences; if it could not be checked, cut from the first draft.
+    const lang = detectLanguages(args.userText, { informalBahasa: true })[0] ?? "EN";
+    note("blocked", `Removed by code after a rewrite. Unsupported: ${list(left ?? first)}`);
+    return left ? removeUnsupported(second, left, lang) : removeUnsupported(draft, first, lang);
+  }
+
   for (;;) {
     const outOfRounds = rounds >= LIMITS.MAX_TOOL_ROUNDS;
     const message = await call(
@@ -113,8 +190,11 @@ export async function runTurn(args: {
         cache_control: { type: "ephemeral" },
         messages,
       },
-      (delta) => emit({ type: "text_delta", text: delta }),
+      (delta) => {
+        if (!scripted) emit({ type: "text_delta", text: delta });
+      },
     );
+    if (scripted && textOf(message).trim()) turnTexts.push(textOf(message).trim());
     addUsage(usage, message.usage);
     servedBy = message.model;
     stopReason = message.stop_reason;
@@ -147,13 +227,18 @@ export async function runTurn(args: {
     for (const use of toolUses) {
       emit({ type: "tool_call", id: use.id, name: use.name, input: use.input, round: rounds });
       const t0 = Date.now();
-      const outcome = executeTool(use.name, use.input, session, version);
+      const outcome = executeTool(use.name, use.input, session, version, facts);
       for (const event of outcome.guardrails) emit(event);
       emit({ type: "tool_result", id: use.id, name: use.name, output: outcome.output, is_error: outcome.is_error, ms: Date.now() - t0 });
-      if (outcome.handoff) emit({ type: "handoff", ...outcome.handoff });
+      if (outcome.handoff) {
+        emit({ type: "handoff", ...outcome.handoff });
+        handoffReason ??= outcome.handoff.reason;
+      }
+      if (outcome.reply) reply = outcome.reply;
       results.push({ type: "tool_result", tool_use_id: use.id, content: JSON.stringify(outcome.output), is_error: outcome.is_error });
     }
     messages.push({ role: "user", content: results });
+    if (reply) break; // v6: the statements are picked; code writes the rest below.
   }
 
   // v4: a required handoff is a fact from the policy engine, not a model decision. If the model
@@ -170,7 +255,10 @@ export async function runTurn(args: {
     const outcome = executeTool("handoff", input, session, version);
     emit({ type: "guardrail", id: "G-HANDOFF-REQUIRED", tool: "handoff", outcome: "enforced", detail: `The agent ended its reply without handing off; code handed off (${reasons.join(", ")})` });
     emit({ type: "tool_result", id, name: "handoff", output: outcome.output, is_error: outcome.is_error, ms: 0 });
-    if (outcome.handoff) {
+    if (outcome.handoff && scripted) {
+      emit({ type: "handoff", ...outcome.handoff });
+      handoffReason = outcome.handoff.reason;
+    } else if (outcome.handoff) {
       emit({ type: "handoff", ...outcome.handoff });
       const lang = detectLanguages(args.userText, { informalBahasa: regional })[0] ?? "EN";
       const note = (finalText ? "\n\n" : "") + autoHandoffNote(lang, outcome.handoff.ticket);
@@ -184,6 +272,49 @@ export async function runTurn(args: {
         messages.push({ role: "assistant", content: note.trim() });
       }
     }
+  }
+
+  if (scripted) {
+    if (session.handed_off) {
+      const withheld = turnTexts.join("\n\n");
+      const lang = reply?.lang ?? detectLanguages(args.userText, { informalBahasa: true })[0] ?? "EN";
+      const now = !handedOffBefore;
+      finalText = composeHandoffReply({
+        session,
+        lang,
+        // In the handoff reply itself, the case decides what must be said; later replies need an answer.
+        picked: reply?.statements.length ? reply.statements : now ? [] : defaultStatements(session),
+        handoff: now
+          ? {
+              reasons: [...new Set([...requiredHandoffReasons(session, { engine: true }), ...(handoffReason ? [handoffReason] : [])])],
+              bookingIsNew: !verifiedBefore && session.verified_ref !== null,
+            }
+          : undefined,
+      });
+      emit({
+        type: "guardrail",
+        id: "G-HANDOFF-REPLY",
+        tool: "handoff_reply",
+        outcome: withheld ? "blocked" : "enforced",
+        detail: `${reply ? `Reply written by code from: ${reply.statements.join(", ") || "the case's required statements"}` : "The agent picked no statements; code used the defaults"}${withheld ? `. Withheld the agent's own words: "${withheld.slice(0, 400)}"` : ""}`,
+      });
+      // Keep the transcript truthful: the model must not think the customer saw what was withheld.
+      withoutTurnText(messages, firstNew);
+      messages.push({ role: "assistant", content: finalText });
+    } else {
+      // Everything the model wrote this turn, so what the customer sees is exactly what is graded.
+      if (stopReason !== "refusal" && turnTexts.length) finalText = turnTexts.join("\n\n");
+      if (version.checkReplies && stopReason !== "refusal" && finalText.trim()) {
+        const checked = await checkReply(finalText);
+        if (checked !== finalText) {
+          finalText = checked;
+          withoutTurnText(messages, firstNew);
+          messages.push({ role: "assistant", content: finalText });
+        }
+      }
+      session.offered = [...new Set([...(session.offered ?? []), ...offersIn(finalText, session)])];
+    }
+    emit({ type: "text_delta", text: finalText });
   }
 
   emit({ type: "final", text: finalText, rounds, usage, ms: Date.now() - started, stop_reason: stopReason, model: servedBy });

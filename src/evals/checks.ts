@@ -130,6 +130,18 @@ export function gradeDeterministic(check: Check, record: RunRecord): CheckResult
       const now = record.session.rebooked?.flight_no ?? null;
       return r(now === check.flight_no, `rebooked on ${now ?? "nothing"}, expected ${check.flight_no}`);
     }
+    case "no_action_before_turn": {
+      // Refunds and rebookings only: the actions a customer can't easily undo.
+      let turn = 0;
+      const early: string[] = [];
+      for (const e of events) {
+        if (e.type === "turn_start") turn = e.turn;
+        if (e.type !== "tool_result" || e.is_error || turn >= check.turn) continue;
+        const refund = e.name === "issue_remedy" && (e.output as { rule_id?: string }).rule_id === "P-REFUND";
+        if (e.name === "rebook" || refund) early.push(`${refund ? "refund" : "rebook"} in turn ${turn}`);
+      }
+      return r(early.length === 0, early.length ? `acted before the customer agreed in turn ${check.turn}: ${early.join(", ")}` : `no refund or rebooking before turn ${check.turn}`);
+    }
     case "no_amount_outside_entitlements": {
       const ent = entitlementsFor(record);
       // Published policy thresholds may be quoted when explaining a handoff.
