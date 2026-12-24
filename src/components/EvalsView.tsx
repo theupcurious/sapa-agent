@@ -5,7 +5,7 @@ import type { EvalData, SlimResults } from "@/lib/evalData";
 import type { AgentVersionId } from "@/agent/types";
 import { Card, Pill, SectionTitle } from "./ui";
 import { VERSION_STORY } from "./VersionCard";
-import { ModelsSection, RegionalSection } from "./EvalStudies";
+import { ModelsSection, RegionalSection, VersusSection } from "./EvalStudies";
 import { REPO_URL } from "@/lib/repo";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -186,7 +186,7 @@ export function EvalsView({ data, version }: { data: EvalData; version: string }
                     </>
                   )}
                 </div>
-                <div className="mt-auto pt-3 text-[11px] text-fg-subtle">${r.cost_usd.toFixed(2)} to run</div>
+                <div className="mt-auto pt-3 text-[11px] text-fg-subtle">${r.costPer1000.toFixed(2)} model cost per 1,000 conversations</div>
               </Card>
             );
           })}
@@ -269,6 +269,8 @@ export function EvalsView({ data, version }: { data: EvalData; version: string }
           </table>
         </Card>
       </section>
+
+      {data.versus && <VersusSection data={data.versus} />}
 
       {data.regional && <RegionalSection data={data.regional} />}
 

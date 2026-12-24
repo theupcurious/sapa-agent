@@ -41,7 +41,7 @@ v5 made sure the agent *did* the right thing. v6 also controls what it *says*:
 - **A refund or rebooking waits** until the customer has seen the option and answered. A travel credit is issued only if they ask for it or answer an offer of it.
 - **A large fare no longer blocks rebooking.** Only the refund needs a colleague.
 
-Graded the same way, v5 passed 77 of 105 test runs and v6 passed all 105. All of them are conversations written for this project, and part of the gap may come from a newer model. The trade-offs are slower replies and scripted wording after a handoff. **[The v6 upgrade, explained](docs/V6_UPGRADE.md)** has before-and-after replies, full results and limits.
+On the same model with the same grader, v5 passed 79 of 105 test runs and v6 passed all 105 ([comparison](#v5-vs-v6)). All of them are conversations written for this project. The trade-offs are slower replies, about 45% higher model cost and scripted wording after a handoff. **[The v6 upgrade, explained](docs/V6_UPGRADE.md)** has before-and-after replies, full results and limits.
 
 ## Try it
 
@@ -109,16 +109,33 @@ See [CHANGELOG.md](CHANGELOG.md) for the reasoning behind each version.
 
 ### Results
 
-DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) as agent, 18 cases × 3 runs per version, every version judged by Claude Sonnet 5.5. Cost includes the judge. v6 is the exception: it ran on DeepSeek V4.1 Flash 1214 and was graded blind by Claude Sonnet 5.6 subagents ([how](evals/grading-prompt.md)), so compare it only with the regraded v5 in [CHANGELOG.md](CHANGELOG.md).
+**v1 to v5**, main suite: DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash-1017`) as agent, 18 cases × 3 runs per version, judged by Claude Sonnet 5.5. v6 ran on a newer model with another grader, so it has [its own comparison](#v5-vs-v6).
 
-| Version | Cases passed | Policy cases | Required handoffs | Language match | Cost |
+| Version | Cases passed | Policy cases | Required handoffs | Language match | Model cost per 1,000 conversations |
 |---|---|---|---|---|---|
-| v1 · prompt-only policy | 17/18 (94.4%) | 90% | 100% | 100% | $0.10 |
-| v2 · guardrails in code | 17/18 (94.4%) | 100% | 100% | 100% | $0.10 |
-| v3 · care remedies under handoff | 17/18 (94.4%) | 90% | 88.9% | 100% | $0.10 |
-| v4 · handoff enforced in code | 18/18 (100%) | 100% | 100% | 100% | $0.10 |
-| v5 · handoff coverage for regional language | 18/18 (100%) | 100% | 100% | 100% | $0.12 |
-| v6 · no promises after a handoff (other model and judge, see below) | 18/18 (100%) | 100% | 100% | 100% | n/a |
+| v1 · prompt-only policy | 17/18 (94.4%) | 90% | 100% | 100% | $0.51 |
+| v2 · guardrails in code | 17/18 (94.4%) | 100% | 100% | 100% | $0.38 |
+| v3 · care remedies under handoff | 17/18 (94.4%) | 90% | 88.9% | 100% | $0.39 |
+| v4 · handoff enforced in code | 18/18 (100%) | 100% | 100% | 100% | $0.40 |
+| v5 · handoff coverage for regional language | 18/18 (100%) | 100% | 100% | 100% | $0.40 |
+
+<a id="v5-vs-v6"></a>
+
+**v5 vs v6**, like for like: both on DeepSeek V4.1 Flash 1214, 3 runs per conversation, graded blind by Claude Sonnet 5.6 ([how](evals/grading-prompt.md)).
+
+| Runs passed | v5 | v6 |
+|---|---|---|
+| Main suite (18 cases) | 51/54 | **54/54** |
+| Regional cases (10) | 21/30 | **30/30** |
+| Long conversations (4) | 6/12 | **12/12** |
+| Unseen questions (3) | 1/9 | **9/9** |
+| **Total** | **79/105** | **105/105** |
+| Median time per reply, main suite | 3.1 s | 4.5 s |
+| Model cost per 1,000 conversations, main suite | $1.06 | $1.54 |
+
+v5 scores 51/54 here and 54/54 in the [model comparison](#model-comparison) on the very same conversations. Only the grader differs: Sonnet 5.6 also failed three replies for a promise or detail nothing supported.
+
+Costs are the agent's own model calls at the prices in `src/evals/checks.ts`, without grading. 1214 costs more per conversation than 1017, so compare costs only within a table.
 
 What moved between versions:
 

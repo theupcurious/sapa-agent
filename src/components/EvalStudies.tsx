@@ -1,9 +1,67 @@
 "use client";
 
-import type { ModelData, RegionalData } from "@/lib/evalData";
+import type { ModelData, RegionalData, VersusData } from "@/lib/evalData";
 import { Card, Pill, SectionTitle } from "./ui";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+
+export function VersusSection({ data }: { data: VersusData }) {
+  const total = (k: "before" | "after") => ({ passed: sum(data.rows.map((r) => r[k].passed)), runs: sum(data.rows.map((r) => r[k].runs)) });
+  const rows = [...data.rows, { suite: "Total", what: "", before: total("before"), after: total("after") }];
+  const head = "px-3 py-2 text-[11.5px] font-medium text-fg-subtle";
+  const note = "ml-1 text-[11.5px] text-fg-subtle";
+  return (
+    <section>
+      <SectionTitle hint={`Same model (${data.model}) and same grader (${data.judge}) for both. 3 runs per conversation; the number is runs passed.`}>
+        {data.before} vs {data.after}, like for like
+      </SectionTitle>
+      <Card className="overflow-x-auto">
+        <table className="w-full">
+          <thead className="border-b border-line bg-canvas">
+            <tr>
+              <th className={`${head} text-left`}>Suite</th>
+              <th className={`${head} w-28 text-center`}>{data.before}</th>
+              <th className={`${head} w-28 text-center`}>{data.after}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((r) => (
+              <tr key={r.suite}>
+                <td className="px-3 py-2">
+                  <span className={r.what ? "text-fg" : "font-semibold text-fg"}>{r.suite}</span> <span className={note}>{r.what}</span>
+                </td>
+                {[r.before, r.after].map((c, i) => (
+                  <td key={i} className="px-2 py-1.5 text-center">
+                    <Pill tone={c.passed === c.runs ? "ok" : "bad"}>
+                      {c.passed}/{c.runs}
+                    </Pill>
+                  </td>
+                ))}
+              </tr>
+            ))}
+            <tr>
+              <td className="px-3 py-2 text-fg">
+                Median time per reply <span className={note}>Main suite</span>
+              </td>
+              <td className="px-2 py-1.5 text-center">{data.seconds.before.toFixed(1)} s</td>
+              <td className="px-2 py-1.5 text-center">{data.seconds.after.toFixed(1)} s</td>
+            </tr>
+            <tr>
+              <td className="px-3 py-2 text-fg">
+                Model cost per 1,000 conversations <span className={note}>Main suite, at DeepSeek&apos;s own price, without grading</span>
+              </td>
+              <td className="px-2 py-1.5 text-center">${data.costPer1000.before.toFixed(2)}</td>
+              <td className="px-2 py-1.5 text-center">${data.costPer1000.after.toFixed(2)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </Card>
+      <p className="mt-2 text-[12px] leading-relaxed">
+        All of these conversations were written for this project, and {data.after} was improved using failures from most of them, so real customers will find new problems.
+      </p>
+    </section>
+  );
+}
 
 /** R10 records the engine's over-block: v1–v5 fail it on every model. v6 applies the limit to the refund only. */
 const EXPECTED_FAIL = new Set(["R10"]);

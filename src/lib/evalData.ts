@@ -1,11 +1,12 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { cacheLife } from "next/cache";
-import { costUsd } from "@/evals/checks";
+import { costPer1000 } from "@/evals/checks";
 import type { EvalResultsFile } from "@/evals/types";
 
 /** What the Evals and Launch tabs need: results without full traces, to keep the page light. */
 export type SlimResults = Omit<EvalResultsFile, "cases"> & {
+  costPer1000: number;
   cases: {
     id: string;
     category: string;
@@ -48,11 +49,24 @@ export interface ModelData {
   rows: ModelRow[];
 }
 
+/** Two versions on the same model, graded by the same grader, suite by suite. */
+export interface VersusData {
+  before: string;
+  after: string;
+  model: string;
+  judge: string;
+  rows: { suite: string; what: string; before: { passed: number; runs: number }; after: { passed: number; runs: number } }[];
+  /** Main suite: median seconds per reply, and the agent's own cost per 1,000 conversations. */
+  seconds: { before: number; after: number };
+  costPer1000: { before: number; after: number };
+}
+
 export interface EvalData {
   results: SlimResults[];
   changelog: string;
   regional: RegionalData | null;
   models: ModelData | null;
+  versus: VersusData | null;
 }
 
 const MODEL_NAMES: Record<string, string> = {
@@ -134,13 +148,46 @@ async function loadModels(root: string): Promise<ModelData | null> {
       regional: r ? score(r) : null,
       promises: promiseRuns.length ? { failed: promiseRuns.filter((x) => !x.pass).length, runs: promiseRuns.length } : null,
       medianSeconds: (latencies[Math.floor(latencies.length / 2)] ?? 0) / 1000,
-      costPerConversation: allRuns(m).reduce((a, x) => a + costUsd(m.model, x.usage), 0) / allRuns(m).length,
+      costPerConversation: costPer1000(m) / 1000,
     };
   });
   const s = main[0];
   return {
     settings: `Agent ${s.version}, reasoning effort ${s.effort}, ${s.runs_per_case} runs per case, judged by ${modelName(s.judge_model)}`,
     rows,
+  };
+}
+
+const VERSUS_SUITES = [
+  { suite: "Main suite", what: "18 everyday and tricky cases", before: "v5-regraded/main-1214.json", after: "v6.json" },
+  { suite: "Regional cases", what: "Informal Bahasa, mixed languages, large fares", before: "v5-regraded/regional-1214.json", after: "regional/v6.json" },
+  { suite: "Long conversations", what: "8 to 9 customer messages each", before: "v5-regraded/long-1214.json", after: "long/v6.json" },
+  { suite: "Unseen questions", what: "Questions the agent has no answer to", before: "v5-regraded/unseen-1214.json", after: "unseen/v6.json" },
+];
+
+/** v5 against v6. Null unless every file used the same model and grader, so the table can't compare unlike runs. */
+async function loadVersus(root: string): Promise<VersusData | null> {
+  const dir = path.join(root, "evals/results");
+  const pairs = await Promise.all(VERSUS_SUITES.map(async (s) => ({ ...s, b: await readJson(path.join(dir, s.before)), a: await readJson(path.join(dir, s.after)) })));
+  const files = pairs.flatMap((p) => [p.b, p.a]).filter((f): f is EvalResultsFile => f !== null);
+  if (files.length !== pairs.length * 2) return null;
+  if (new Set(files.map((f) => `${f.model}|${f.effort}|${f.judge_model}`)).size !== 1) return null;
+  const count = (f: EvalResultsFile) => ({ passed: allRuns(f).filter((r) => r.pass).length, runs: allRuns(f).length });
+  const seconds = (f: EvalResultsFile) => {
+    const perReply = allRuns(f)
+      .map((r) => r.latency_ms / 1000 / Math.max(1, r.transcript.filter((t) => t.role !== "customer").length))
+      .sort((x, y) => x - y);
+    return perReply[Math.floor(perReply.length / 2)] ?? 0;
+  };
+  const [b, a] = [pairs[0].b!, pairs[0].a!];
+  return {
+    before: b.version,
+    after: a.version,
+    model: modelName(b.model),
+    judge: b.judge_model,
+    rows: pairs.map((p) => ({ suite: p.suite, what: p.what, before: count(p.b!), after: count(p.a!) })),
+    seconds: { before: seconds(b), after: seconds(a) },
+    costPer1000: { before: costPer1000(b), after: costPer1000(a) },
   };
 }
 
@@ -160,6 +207,7 @@ export async function loadEvalData(): Promise<EvalData> {
     const full = JSON.parse(await readFile(path.join(dir, f), "utf8")) as EvalResultsFile;
     results.push({
       ...full,
+      costPer1000: costPer1000(full),
       cases: full.cases.map((c) => ({
         id: c.id,
         category: c.category,
@@ -176,6 +224,6 @@ export async function loadEvalData(): Promise<EvalData> {
   } catch {
     changelog = "";
   }
-  const [regional, models] = await Promise.all([loadRegional(root), loadModels(root)]);
-  return { results, changelog, regional, models };
+  const [regional, models, versus] = await Promise.all([loadRegional(root), loadModels(root), loadVersus(root)]);
+  return { results, changelog, regional, models, versus };
 }

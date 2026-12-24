@@ -25,7 +25,7 @@ The repo keeps the final v6 results and the v5 results they are compared with. R
   - All 18 travel credits had been asked for, and all three L04 runs answer in the customer's language. `G-CONFIRM` never had to block anything.
   - The reply check changed 11 of 246 replies (4%), none of them correct flight details.
   - The graders called two of the three E05 passes close: the replies call the thunderstorms an "extraordinary circumstance" without saying outright that weather is outside the airline's control.
-- **Compared with v5:** the pass before that, without the language and credit rules ([saved runs](https://github.com/theupcurious/sapa-agent/tree/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/v6-1214-first)), 3 runs per case. Claude Sonnet 5.6 subagents graded it blind, with v5's saved conversations shuffled into the same batches ([how](evals/grading-prompt.md)). v5 ran the main and regional suites on 1214, and the other two on 1017.
+- **Compared with v5:** same model (DeepSeek V4.1 Flash 1214), same kind of grader, 3 runs per case ([v5's runs](evals/results/v5-regraded)). v5's conversations were always graded in batches mixed with v6's.
 
   | Runs passed | v5 | v6 |
   |---|---|---|
@@ -33,20 +33,24 @@ The repo keeps the final v6 results and the v5 results they are compared with. R
   | Regional cases | 21/30 | 30/30 |
   | of which R06 and R07 | 0/6 | 6/6 |
   | of which R10 | 0/3 | 3/3 |
-  | Long conversations (v5 on 1017) | 5/12 | 11/12 |
-  | Unseen questions (v5 on 1017) | 0/9 | 9/9 |
+  | Long conversations | 6/12 | 12/12 |
+  | Unseen questions | 1/9 | 9/9 |
 
+  - v5 first ran the last two suites on 1017 and passed 5/12 and 0/9, so the newer model explains very little of the gap.
+  - v6's long and unseen runs were graded a second time in the same batch as v5's. All 36 verdicts came out the same.
+  - This grader is not the one behind the published v1–v5 scores. On 84 identical v5 conversations the two agree on 59 of 66 verdicts; Sonnet 5.6 is stricter in the other 7, each time over an unsupported promise or detail.
+- **The pass before that** ([saved runs](https://github.com/theupcurious/sapa-agent/tree/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/v6-1214-first)), without the language and credit rules: 104/105.
   - The failed run is L04: one Mandarin message after a handoff was answered in English. The language rule above was added after this pass. Replaying the 393 language choices saved in all v6 passes changes only that reply, and L04 passes 3/3 in the latest pass.
   - The reply check changed 13 of 246 replies (5%), against 68 of 826 (8%) before these fixes. None of the 13 removed correct flight details.
-  - This grader is not the one behind the published v1–v5 scores, so compare v6 only with the v5 column here (`evals/results/v5-regraded/`).
 - **Other models on v6:** one run of each of the 35 conversations, graded blind in the same batches as one saved DeepSeek 1214 run ([saved runs](https://github.com/theupcurious/sapa-agent/tree/cd96eda15ae87a6759737cb21e9dcf72548313f6/evals/results/models-v6)). Each model also ran the reply check.
 
-  | Model | Passed | Median reply | Agent cost per conversation (list price) |
+  | Model | Passed | Median reply | Agent cost per conversation |
   |---|---|---|---|
-  | DeepSeek V4.1 Flash 1214 | 35/35 | 4.5 s | $0.0008 |
+  | DeepSeek V4.1 Flash 1214 | 35/35 | 4.5 s | $0.0010 (billed) |
   | Mistral 5 Nano | 34/35 | 5.2 s | $0.0010 |
   | Muse Ember 1.1 | 33/35 | 3.9 s | $0.0011 |
 
+  - Cost is about the same for all three. DeepSeek's figure is what OpenRouter billed per conversation in the latest full pass, because its providers charge very different prices; the others are list prices.
   - At one run each, a gap of one or two conversations is within noise. (DeepSeek passes 209 of 210 over the two full passes above.)
   - Both new models fail E05: they refuse cash compensation without explaining that weather is outside the airline's control.
   - Ember also fails U02, with English sentences in Bahasa replies. In the same conversation it issued a travel credit the customer hadn't asked for. No check caught that, so `G-CONFIRM` now covers credits too. Replaying the 118 credits issued in all saved v6 runs, it holds back three, all unrequested: this one and two of DeepSeek's (R10, L01). The latest DeepSeek pass includes this change; the other two models have not been run again.

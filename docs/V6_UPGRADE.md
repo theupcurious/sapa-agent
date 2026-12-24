@@ -11,7 +11,7 @@ By v5, money and actions were safe. Code decided every amount, blocked anything 
 | What went wrong in v5 | Example from the saved runs | Why it matters |
 |---|---|---|
 | **Promises about staff** | A parent asks about a child stranded at the airport. The agent says the child "won't be left alone" (translated). Nothing had confirmed that. | The parent may believe it and not act. |
-| **Made-up answers** | Asked how long a refund takes, it says card refunds "depend mostly on the issuing bank" and often land "within a week or so". The airline publishes no such figure. | It becomes a complaint with a quote to point to. |
+| **Made-up answers** | Asked how long a refund takes, it says "around a week is a common estimate across the industry". The airline publishes no such figure. | It becomes a complaint with a quote to point to. |
 | **Blocking too much** | A customer with a SGD 1,580 fare wants only the 2 pm flight. The agent transfers them anyway, because a *refund* of that size would need a colleague. | A simple request turns into a wait. |
 
 A stronger prompt wasn't enough. An early v6 told the model not to guess about refund timing, and it sometimes still did. So v6 uses the approach that already worked for amounts: where a mistake matters, code decides.
@@ -56,7 +56,7 @@ v6 also tells the parent to phone the child now and send him to the airline coun
 
 **"Roughly how long will my refund take?" (L03)**
 
-> **v5:** In general terms, card refunds depend mostly on the issuing bank rather than the airline, and it's common for them to land within a week or so…
+> **v5:** I hear you — around a week is a common estimate across the industry, but I really can't confirm Island Airlines' own timeline from here…
 >
 > **v6:** I really can't give an estimate on that — I'm not able to confirm how long a refund takes, and I won't guess or compare it to other airlines. I can transfer you to a colleague if you'd like.
 
@@ -68,20 +68,20 @@ v6 also tells the parent to phone the child now and send him to the airline coun
 
 ## Results
 
-Each conversation ran three times, and a run passes only if every check passes.
+Both versions ran on the same model (DeepSeek V4.1 Flash 1214) and were graded by the same grader. Each conversation ran three times, and a run passes only if every check passes.
 
 | Runs passed | What it covers | v5 | v6 |
 |---|---|---|---|
 | Main suite | 18 everyday and tricky cases | 51/54 | **54/54** |
 | Regional cases | Informal Bahasa, mixed languages, large fares | 21/30 | **30/30** |
-| Long conversations | 8 to 9 customer messages each | 5/12 | **12/12** |
-| Unseen questions | Questions the agent has no answer to | 0/9 | **9/9** |
-| **Total** | | **77/105** | **105/105** |
+| Long conversations | 8 to 9 customer messages each | 6/12 | **12/12** |
+| Unseen questions | Questions the agent has no answer to | 1/9 | **9/9** |
+| **Total** | | **79/105** | **105/105** |
 
 **How to read this**
 
-- **Models:** v6 ran on DeepSeek V4.1 Flash 1214. v5 used the same model for the main and regional cases, but the older 1017 for the last two rows, so part of that gap may come from the model.
-- **Grading:** Claude Sonnet 5.6 graded every conversation without knowing the version ([method](../evals/grading-prompt.md)). The v5 scores published elsewhere in this repo came from another judge, so they differ from the ones here.
+- **The gap comes from v6, not the model.** On the older DeepSeek 1017, v5 did about as badly on the last two rows: 5/12 and 0/9.
+- **Grading:** Claude Sonnet 5.6 graded every conversation without knowing the version ([method](../evals/grading-prompt.md)). The older v5 scores in this repo came from Claude Sonnet 5.5, which is slightly more lenient: on 84 identical v5 conversations the two agreed on 59 of 66 verdicts, and Sonnet 5.6 was the stricter one in all 7 others, each time over an unsupported promise or detail.
 - **Two passes:** v6 scored 104/105 the first time. The one failure, an English reply to a Mandarin message, was fixed, the travel credit rule was added, and the full set was run again.
 
 ## What it costs
@@ -89,8 +89,9 @@ Each conversation ran three times, and a run passes only if every check passes.
 | Main suite, same model | v5 | v6 |
 |---|---|---|
 | Median time per reply | 3.1 s | 4.5 s |
-| Model cost per 1,000 conversations | about US$0.34 | about US$0.55 |
+| Model cost per 1,000 conversations | US$1.06 | US$1.54 |
 
+- Costs are at DeepSeek's own price and leave out grading. OpenRouter often routes to cheaper providers: v6's full 105-conversation test was billed at US$0.11, about US$1.03 per 1,000.
 - Replies appear all at once instead of word by word, because they are checked first.
 - Replies after a handoff are scripted, so they sound less natural.
 

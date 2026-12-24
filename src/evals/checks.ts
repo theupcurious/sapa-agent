@@ -278,3 +278,9 @@ function regressionCriterion(cases: { id: string; pass: boolean }[], previous: P
     pass: regressed.length === 0,
   };
 }
+
+/** The agent's own model cost per 1,000 conversations: counted runs only, without grading. */
+export function costPer1000(f: { model: string; cases: { runs: { usage: Usage }[] }[] }): number {
+  const runs = f.cases.flatMap((c) => c.runs);
+  return runs.length === 0 ? 0 : (1000 * runs.reduce((sum, r) => sum + costUsd(f.model, r.usage), 0)) / runs.length;
+}
