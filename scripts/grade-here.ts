@@ -1,6 +1,6 @@
 /**
- * Grade saved eval runs with a grader that isn't called through the API, such as a Claude Code
- * subagent. The rules and wording are the judge's own (src/evals/judge.ts).
+ * Grade saved eval runs with a grader that isn't called through the API, such as a
+ * separate Claude session. The rules and wording are the judge's own (src/evals/judge.ts).
  *
  *   npm run grade -- export --in a.json,b.json --dir <folder>   # → batch-1.json …, key.json
  *   npm run grade -- apply --dir <folder> --grader "<name>"     # reads grades-1.json …, updates the files

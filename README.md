@@ -113,11 +113,11 @@ See [CHANGELOG.md](CHANGELOG.md) for the reasoning behind each version.
 
 | Version | Cases passed | Policy cases | Required handoffs | Language match | Model cost per 1,000 conversations |
 |---|---|---|---|---|---|
-| v1 · prompt-only policy | 17/18 (94.4%) | 90% | 100% | 100% | $0.51 |
-| v2 · guardrails in code | 17/18 (94.4%) | 100% | 100% | 100% | $0.38 |
-| v3 · care remedies under handoff | 17/18 (94.4%) | 90% | 88.9% | 100% | $0.39 |
-| v4 · handoff enforced in code | 18/18 (100%) | 100% | 100% | 100% | $0.40 |
-| v5 · handoff coverage for regional language | 18/18 (100%) | 100% | 100% | 100% | $0.40 |
+| v1 · prompt-only policy | 17/18 (94.4%) | 90% | 100% | 100% | $1.33 |
+| v2 · guardrails in code | 17/18 (94.4%) | 100% | 100% | 100% | $1.00 |
+| v3 · care remedies under handoff | 17/18 (94.4%) | 90% | 88.9% | 100% | $1.04 |
+| v4 · handoff enforced in code | 18/18 (100%) | 100% | 100% | 100% | $1.06 |
+| v5 · handoff coverage for regional language | 18/18 (100%) | 100% | 100% | 100% | $1.07 |
 
 <a id="v5-vs-v6"></a>
 
@@ -135,7 +135,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the reasoning behind each version.
 
 v5 scores 51/54 here and 54/54 in the [model comparison](#model-comparison) on the very same conversations. Only the grader differs: Sonnet 5.6 also failed three replies for a promise or detail nothing supported.
 
-Costs are the agent's own model calls at the prices in `src/evals/checks.ts`, without grading. 1214 costs more per conversation than 1017, so compare costs only within a table.
+Costs in this README are estimates: the tokens each run used, times the prices in `src/evals/checks.ts`, without grading. Those are the model maker's own prices on OpenRouter; DeepSeek doesn't sell 1017 there, so it is priced like 1214, as Fireworks and SiliconFlow do. Actual bills depend on the provider OpenRouter picks.
 
 What moved between versions:
 
@@ -181,17 +181,17 @@ The same agent (v5) on four models, under the same conditions: OpenRouter, reaso
 
 | Model | Main cases | Runs | Policy cases | Regional cases | Runs | Median time per conversation | Agent cost per conversation |
 |---|---|---|---|---|---|---|---|
-| DeepSeek V4.1 Flash (1017) | 17/18 | 53/54 | 90% | 7/10 | 22/30 | 7.3 s | $0.0004 |
+| DeepSeek V4.1 Flash (1017) | 17/18 | 53/54 | 90% | 7/10 | 22/30 | 7.3 s | $0.0011 |
 | DeepSeek V4.1 Flash (1214) | 18/18 | 54/54 | 100% | 7/10 | 23/30 | 6.0 s | $0.0011 |
 | GPT-6.2 Sol | 18/18 | 54/54 | 100% | 9/10 | 27/30 | 9.6 s | $0.0056 |
-| Kimi K3.1 Pro | 16/18 | 52/54 | 80% | 7/10 | 25/30 | 9.1 s | $0.0097 |
+| Kimi K3.1 Pro | 16/18 | 52/54 | 80% | 7/10 | 25/30 | 9.1 s | $0.0210 |
 
 How to read it:
 
 - **R10 fails on every model by design.** It records the engine's over-block (an over-limit fare is handed off even when the customer only wants to rebook), so the regional ceiling is 9/10 and GPT-6.2 Sol reaches it.
 - **The regional differences are about promises.** DeepSeek 1017 misses R06 and R07 in 5 of 6 runs, telling the customer what the colleague will do after a handoff; 1214 in 4 of 6. The newer version moves the problem rather than fixing it: it fails R06 every run (the colleague "will complete the SGD 1,580 refund") but R07 only once. Kimi misses each once. GPT-6.2 Sol never does.
 - **The main-suite misses are single runs:** E05 tone (DeepSeek 1017, Kimi) and one Kimi run of E09 that issued no remedies. At 3 runs per case, a one-run difference is within noise: DeepSeek 1017 scored 18/18 on the same suite in an earlier v5 run, so 1214's 18/18 is not a measurable gain.
-- **DeepSeek 1214 vs 1017:** same quality on this suite, about 20% faster per conversation, at 2.75× the cost (still the cheapest model here after 1017).
+- **DeepSeek 1214 vs 1017:** same quality on this suite, about 20% faster per conversation, at the same cost when both are priced alike. They are the two cheapest models here.
 - **Language match was 100% for every model.** Every model kept up with informal Bahasa, English mixed with Bahasa, and Mandarin.
 
 Reproduce one row with `MODEL=<openrouter id> JUDGE_MODEL=anthropic/claude-sonnet-5.5 npm run eval -- --version v5 --out evals/results/models/main/<name>.json` (add `--cases-file evals/regional-cases.json` and `models/regional/` for the regional cases), then `npm run eval:models`.

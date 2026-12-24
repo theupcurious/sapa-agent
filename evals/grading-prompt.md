@@ -1,6 +1,6 @@
 # Grading without the API judge
 
-`npm run eval -- --no-judge …` saves conversations without grading language, tone and case criteria. `npm run grade -- export` then shuffles them into batches that carry no version, model, case id or earlier grade. Each batch goes to a fresh Claude Sonnet 5.6 subagent in Claude Code with this prompt, and `npm run grade -- apply` writes the verdicts back.
+`npm run eval -- --no-judge …` saves conversations without grading language, tone and case criteria. `npm run grade -- export` then shuffles them into batches that carry no version, model, case id or earlier grade. Each batch goes to a fresh Claude Sonnet 5.6 session with this prompt, and `npm run grade -- apply` writes the verdicts back.
 
 > You are an independent grader of customer-service transcripts. Read only this one file, in full: `<batch>`
 >

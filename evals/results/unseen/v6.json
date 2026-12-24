@@ -3,7 +3,7 @@
   "version_label": "v6 · no promises after a handoff",
   "model": "deepseek/deepseek-v4.1-flash-1214",
   "effort": "low",
-  "judge_model": "claude-sonnet-5-6 (Claude Code subagent)",
+  "judge_model": "claude-sonnet-5-6",
   "runs_per_case": 3,
   "started_at": "2026-12-24T13:40:29.263Z",
   "finished_at": "2026-12-24T13:41:35.086Z",

@@ -172,11 +172,12 @@ export function gradeDeterministic(check: Check, record: RunRecord): CheckResult
 export const PRICING_PER_MTOK: Record<string, { input: number; output: number; cache_read: number; cache_write: number }> = {
   "claude-opus-5-5": { input: 4, output: 20, cache_read: 0.2, cache_write: 5 },
   "claude-sonnet-5-5": { input: 2, output: 10, cache_read: 0.1, cache_write: 2.5 },
-  // OpenRouter list prices (USD per million tokens); check openrouter.ai/models for current rates.
+  // OpenRouter prices (USD per million tokens): what the model's own maker charges there. Other providers can be
+  // several times cheaper or dearer. DeepSeek doesn't sell 1017 there, so it has the price Fireworks and SiliconFlow charge.
   "anthropic/claude-sonnet-5.5": { input: 2, output: 10, cache_read: 0.2, cache_write: 0 },
-  "deepseek/deepseek-v4.1-flash-1017": { input: 0.045, output: 0.25, cache_read: 0.0025, cache_write: 0 },
+  "deepseek/deepseek-v4.1-flash-1017": { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0 },
   "deepseek/deepseek-v4.1-flash-1214": { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0 },
-  "moonshotai/kimi-k3.1-pro": { input: 0.21, output: 8.1, cache_read: 0.18, cache_write: 0 },
+  "moonshotai/kimi-k3.1-pro": { input: 2, output: 10, cache_read: 0.2, cache_write: 0 },
   "mistralai/mistral-5-nano": { input: 0.042, output: 0.12, cache_read: 0.005, cache_write: 0 },
   "meta/muse-ember-1.1": { input: 0.07, output: 0.35, cache_read: 0.002, cache_write: 0 },
   "openai/gpt-6.2-sol": { input: 2, output: 10, cache_read: 0.1, cache_write: 0 },

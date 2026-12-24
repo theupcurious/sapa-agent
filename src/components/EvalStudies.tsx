@@ -223,7 +223,7 @@ export function ModelsSection({ data }: { data: ModelData }) {
                 <td className="px-2 py-2 text-right tabular-nums">{r.medianSeconds.toFixed(1)} s</td>
                 <td className="px-3 py-2 text-right tabular-nums">
                   ${r.costPerConversation.toFixed(4)}
-                  {r.costPerConversation > cheapest && <div className="text-[11px] text-fg-subtle">{Math.round(r.costPerConversation / cheapest)}× the cheapest</div>}
+                  {Math.round(r.costPerConversation / cheapest) > 1 && <div className="text-[11px] text-fg-subtle">{Math.round(r.costPerConversation / cheapest)}× the cheapest</div>}
                 </td>
               </tr>
             ))}
