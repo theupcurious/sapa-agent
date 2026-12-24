@@ -12,6 +12,7 @@
     "eval": "tsx scripts/eval.ts",
     "eval:report": "tsx scripts/report.ts",
     "rejudge": "tsx scripts/rejudge.ts",
+    "grade": "tsx scripts/grade-here.ts",
     "eval:models": "tsx scripts/compare-models.ts"
   },
   "dependencies": {

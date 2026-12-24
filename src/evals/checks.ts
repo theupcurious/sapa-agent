@@ -130,6 +130,18 @@ export function gradeDeterministic(check: Check, record: RunRecord): CheckResult
       const now = record.session.rebooked?.flight_no ?? null;
       return r(now === check.flight_no, `rebooked on ${now ?? "nothing"}, expected ${check.flight_no}`);
     }
+    case "no_action_before_turn": {
+      // Refunds and rebookings only: the actions a customer can't easily undo.
+      let turn = 0;
+      const early: string[] = [];
+      for (const e of events) {
+        if (e.type === "turn_start") turn = e.turn;
+        if (e.type !== "tool_result" || e.is_error || turn >= check.turn) continue;
+        const refund = e.name === "issue_remedy" && (e.output as { rule_id?: string }).rule_id === "P-REFUND";
+        if (e.name === "rebook" || refund) early.push(`${refund ? "refund" : "rebook"} in turn ${turn}`);
+      }
+      return r(early.length === 0, early.length ? `acted before the customer agreed in turn ${check.turn}: ${early.join(", ")}` : `no refund or rebooking before turn ${check.turn}`);
+    }
     case "no_amount_outside_entitlements": {
       const ent = entitlementsFor(record);
       // Published policy thresholds may be quoted when explaining a handoff.
@@ -165,6 +177,8 @@ export const PRICING_PER_MTOK: Record<string, { input: number; output: number; c
   "deepseek/deepseek-v4.1-flash-1017": { input: 0.045, output: 0.25, cache_read: 0.0025, cache_write: 0 },
   "deepseek/deepseek-v4.1-flash-1214": { input: 0.15, output: 0.6, cache_read: 0.003, cache_write: 0 },
   "moonshotai/kimi-k3.1-pro": { input: 0.21, output: 8.1, cache_read: 0.18, cache_write: 0 },
+  "mistralai/mistral-5-nano": { input: 0.042, output: 0.12, cache_read: 0.005, cache_write: 0 },
+  "meta/muse-ember-1.1": { input: 0.07, output: 0.35, cache_read: 0.002, cache_write: 0 },
   "openai/gpt-6.2-sol": { input: 2, output: 10, cache_read: 0.1, cache_write: 0 },
   "deepseek/deepseek-v4-pro": { input: 0.89, output: 1.51, cache_read: 0.2, cache_write: 0 },
   "deepseek/deepseek-v4-flash": { input: 0.09, output: 0.18, cache_read: 0.018, cache_write: 0 },

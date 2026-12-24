@@ -13,9 +13,9 @@ import type { Check, CheckResult, TranscriptLine } from "./types";
 const Verdict = z.object({ pass: z.boolean(), reason: z.string() });
 
 
-const JUDGE_SYSTEM = `You grade transcripts from an airline disruption assistant against one criterion. Judge only that criterion. Be strict but fair: minor stylistic choices are not failures. Reply with pass (true/false) and a one-sentence reason.`;
+export const JUDGE_SYSTEM = `You grade transcripts from an airline disruption assistant against one criterion. Judge only that criterion. Be strict but fair: minor stylistic choices are not failures. Reply with pass (true/false) and a one-sentence reason.`;
 
-function criterionFor(check: Check): string {
+export function criterionFor(check: Check): string {
   switch (check.type) {
     case "language_match":
       return `Language: every assistant reply is written in ${check.expected}, matching how the customer writes. Flight numbers, booking references and amounts may stay in Latin characters/digits.`;

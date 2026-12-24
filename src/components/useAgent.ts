@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import type { AgentVersionId, SessionState, TraceEvent } from "@/agent/types";
+import { DEFAULT_VERSION, type AgentVersionId, type SessionState, type TraceEvent } from "@/agent/types";
 
 export interface ChatMessage {
   id: number;
@@ -21,7 +21,7 @@ export function useAgent() {
   const [turns, setTurns] = useState<TurnTrace[]>([]);
   const [session, setSession] = useState<SessionState | null>(null);
   const [busy, setBusy] = useState(false);
-  const [version, setVersionState] = useState<AgentVersionId>("v5");
+  const [version, setVersionState] = useState<AgentVersionId>(DEFAULT_VERSION);
   const history = useRef<unknown[]>([]);
   const token = useRef<string | null>(null);
   const nextId = useRef(1);

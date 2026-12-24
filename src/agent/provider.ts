@@ -9,6 +9,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { anthropicCaller, type ModelCaller, type ModelConfig } from "./loop";
 import { ModelApiError, openrouterCaller } from "./openrouter";
+import type { AgentVersionId } from "./types";
 
 export type ProviderName = "anthropic" | "openrouter";
 
@@ -23,11 +24,21 @@ const DEFAULT_MODEL: Record<ProviderName, string> = {
   openrouter: "deepseek/deepseek-v4.1-flash-1017",
 };
 
-export function modelConfig(): ModelConfig {
+/**
+ * v6 was tested on a newer DeepSeek than v1–v5. Each version runs on the model behind its published
+ * results, so earlier results stay reproducible. MODEL overrides this for every version.
+ */
+const VERSION_MODEL: Partial<Record<ProviderName, Partial<Record<AgentVersionId, string>>>> = {
+  openrouter: { v6: "deepseek/deepseek-v4.1-flash-1214" },
+};
+
+export function modelConfig(version: AgentVersionId): ModelConfig {
+  const provider = providerName();
   const effort = process.env.EFFORT;
   return {
-    model: process.env.MODEL || DEFAULT_MODEL[providerName()],
+    model: process.env.MODEL || VERSION_MODEL[provider]?.[version] || DEFAULT_MODEL[provider],
     effort: effort === "medium" || effort === "high" || effort === "xhigh" || effort === "max" ? effort : "low",
+    ...(process.env.CHECK_MODEL ? { checkModel: process.env.CHECK_MODEL } : {}),
   };
 }
 

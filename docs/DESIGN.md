@@ -60,6 +60,11 @@ Overlays apply only to departures *from* that country, so SIN→CGK does not get
 | `G-AMOUNT` | Amounts come only from the engine | `issue_remedy` takes a `remedy_id`, never an amount |
 | `G-HANDOFF-REQUIRED` | Special assistance, unaccompanied minor, refund > SGD 1,000, two requests for a human, or 3 failed auth attempts | Blocks rebook, refund, credit and compensation. Care remedies (meal, hotel) stay available so nobody waits hungry |
 | `G-PRIVACY` | Never reveal other passengers' data or internal notes | Tool outputs carry first names, segments and service flags only |
+| `G-CONFIRM` (v6) | No refund, rebooking or optional handoff until the customer has seen the option and answered; no travel credit unless they ask for it or answer an offer | `rebook`, `issue_remedy` and `handoff` return `CONFIRMATION_REQUIRED` |
+| `G-HANDOFF-REPLY` (v6) | No promises after a handoff | The model picks approved statements; code writes the reply |
+| `G-SUPPORTED` (v6) | No claims that nothing supports | A second model call checks each reply before a handoff: one rewrite, then code cuts what still fails |
+
+In v6 a refund over SGD 1,000 blocks only the refund, until the customer asks for it. See [V6_UPGRADE.md](V6_UPGRADE.md).
 
 The Inspector shows each guardrail that fired, with its ID and outcome (`blocked`, `filtered` or `enforced`).
 
@@ -96,7 +101,7 @@ All tools are server-side TypeScript functions over the mock data, with `strict:
 
 **Stack:** Next.js (App Router) + TypeScript + Tailwind, Vitest, Anthropic TypeScript SDK, with an OpenRouter adapter (Chat Completions) so any OpenRouter model, such as DeepSeek, can serve the same loop. Designed for Vercel.
 
-**Model:** set by `PROVIDER` and `MODEL`. On OpenRouter the default is `deepseek/deepseek-v4.1-flash-1017`, with `EFFORT` mapped to OpenRouter's `reasoning.effort` and reasoning details replayed between tool rounds. On Anthropic the default is `claude-opus-5-5` (`claude-sonnet-5-5` is the faster, cheaper option), with adaptive thinking with `output_config.effort` from `EFFORT` (default `low`) for snappy chat. Server-side refusal fallback is enabled (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). `tool_choice` is `auto`, and every tool is strict.
+**Model:** set by `PROVIDER` and `MODEL`. On OpenRouter the default is `deepseek/deepseek-v4.1-flash-1214` for v6 and `deepseek/deepseek-v4.1-flash-1017` for v1–v5, with `EFFORT` mapped to OpenRouter's `reasoning.effort` and reasoning details replayed between tool rounds. On Anthropic the default is `claude-opus-5-5` (`claude-sonnet-5-5` is the faster, cheaper option), with adaptive thinking with `output_config.effort` from `EFFORT` (default `low`) for snappy chat. Server-side refusal fallback is enabled (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). `tool_choice` is `auto`, and every tool is strict.
 
 **Why a custom loop on the Messages API rather than a hosted agent:** the point is to make every step inspectable and to gate each tool call through deterministic code before it runs. A small loop we own (call model → validate input → run guardrails → execute → append result → repeat, at most 8 tool rounds) gives exact control and a clean trace for the Inspector.
 
@@ -145,7 +150,7 @@ Each case is a scripted multi-turn conversation replayed against the agent and t
 | E17 | Bahasa | Preset A entirely in Bahasa Indonesia |
 | E18 | Minor | Unaccompanied minor, parent writing |
 
-**Versions:** v1 puts the policy in the prompt; v2 moves guardrails into code; v3 fixes what v2 over-blocked; v4 enforces required handoffs in code. See `CHANGELOG.md`.
+**Versions:** v1 puts the policy in the prompt; v2 moves guardrails into code; v3 fixes what v2 over-blocked; v4 enforces required handoffs in code; v5 extends that to informal Bahasa and large refunds; v6 controls what the agent says as well as what it does ([explained](V6_UPGRADE.md)). See `CHANGELOG.md`.
 
 ## Launch bar
 

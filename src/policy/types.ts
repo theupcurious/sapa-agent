@@ -119,6 +119,8 @@ export interface EntitlementResult {
   remedies: Remedy[];
   handoff_required: boolean;
   handoff_reasons: HandoffReason[];
+  /** v6: the refund is over the self-service limit. Rebooking is still open; only the refund needs a colleague. */
+  refund_needs_colleague?: true;
   notes: RuleNote[];
 }
 
@@ -127,6 +129,8 @@ export interface PolicySessionFacts {
   failed_auth: number;
   human_requests: number;
   rebooked_departure: string | null;
+  /** v6: the customer has asked for the refund, not just been told about it. */
+  refund_requested?: boolean;
 }
 
 export interface PolicyOptions {
@@ -135,4 +139,6 @@ export interface PolicyOptions {
    * self-served? v2 said no (and regressed); v3 says yes.
    */
   careRemediesUnderHandoff: boolean;
+  /** v6: a refund over the limit needs a colleague only once the customer asks for it. */
+  overLimitRefundOnly?: boolean;
 }

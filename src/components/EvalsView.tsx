@@ -6,15 +6,21 @@ import type { AgentVersionId } from "@/agent/types";
 import { Card, Pill, SectionTitle } from "./ui";
 import { VERSION_STORY } from "./VersionCard";
 import { ModelsSection, RegionalSection } from "./EvalStudies";
+import { REPO_URL } from "@/lib/repo";
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-/** Inline Markdown used in CHANGELOG.md: **bold**, *italic* and `code`. */
+/** Inline Markdown used in CHANGELOG.md: **bold**, *italic*, `code` and [links](url). */
 function inline(text: string) {
-  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\s][^*]*\*)/g).map((part, i) => {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*)/g).map((part, i) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i} className="font-semibold text-fg">{part.slice(2, -2)}</strong>;
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2)
       return <code key={i} className="rounded bg-subtle px-1 py-px font-mono text-[11.5px] text-fg">{part.slice(1, -1)}</code>;
+    const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part);
+    if (link) {
+      const href = link[2].startsWith("https://") ? link[2] : `${REPO_URL}/blob/main/${link[2]}`; // relative paths are files in the repo
+      return <a key={i} href={href} target="_blank" rel="noreferrer" className="text-accent underline underline-offset-2">{link[1]}</a>;
+    }
     if (/^\*[^*\s][^*]*\*$/.test(part)) return <em key={i}>{part.slice(1, -1)}</em>;
     return part;
   });
@@ -117,16 +123,19 @@ export function EvalsView({ data, version }: { data: EvalData; version: string }
   const ids = results[results.length - 1].cases.map((c) => c.id);
   const regs = regressions(results);
   const detail = selected ? results.find((r) => r.version === selected.version)?.cases.find((c) => c.id === selected.id) : null;
-  // Which judge graded which versions, e.g. "judged by X (v1–v4) and Y (v5)".
-  const judges = [...new Set(results.map((r) => r.judge_model))].map((j) => {
-    const vs = results.filter((r) => r.judge_model === j).map((r) => r.version);
-    return `${j.split("/").pop()} (${vs.length > 1 ? `${vs[0]}–${vs[vs.length - 1]}` : vs[0]})`;
-  });
+  // Which model ran or judged which versions, e.g. "X (v1–v5) and Y (v6)".
+  const byVersion = (key: "model" | "judge_model") =>
+    [...new Set(results.map((r) => r[key]))]
+      .map((m) => {
+        const vs = results.filter((r) => r[key] === m).map((r) => r.version);
+        return `${m.split("/").pop()} (${vs.length > 1 ? `${vs[0]}–${vs[vs.length - 1]}` : vs[0]})`;
+      })
+      .join(" and ");
 
   return (
     <div className="space-y-6 p-5 text-[13px] text-fg-muted">
       <section>
-        <SectionTitle hint={`Same 18 conversations, 3 runs each, on ${results[0].model}, judged by ${judges.join(" and ")}. A case passes only if all 3 runs pass.`}>Compare versions</SectionTitle>
+        <SectionTitle hint={`Same 18 conversations, 3 runs each, on ${byVersion("model")}, judged by ${byVersion("judge_model")}. A case passes only if all 3 runs pass.`}>Compare versions</SectionTitle>
         <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-4">
           {results.map((r, i) => {
             const story = VERSION_STORY[r.version as AgentVersionId];

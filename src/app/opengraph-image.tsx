@@ -3,7 +3,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { EvalResultsFile } from "@/evals/types";
 
-export const alt = "Sapa: a multilingual flight-disruption agent where the model explains the policy and code decides it, with v1 to v5 eval results.";
+export const alt = "Sapa: a multilingual flight-disruption agent where the model explains the policy and code decides it, with v1 to v6 eval results.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -96,7 +96,7 @@ export default async function Image() {
               })}
             </div>
             <div style={{ marginTop: "auto", fontSize: 18, lineHeight: 1.4, color: SUBTLE }}>
-              {"v4 and v5 meet the launch bar."}
+              {"v4, v5 and v6 meet the launch bar."}
             </div>
           </div>
         )}

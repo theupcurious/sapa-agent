@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { LIMITS, runTurn, type MessageParam } from "@/agent/loop";
 import { createCaller, describeModelError, modelConfig } from "@/agent/provider";
-import type { TraceEvent } from "@/agent/types";
+import { DEFAULT_VERSION, type TraceEvent } from "@/agent/types";
 import { VERSIONS, isVersionId } from "@/agent/versions";
 import { MAX_BODY_CHARS, MAX_HISTORY_MESSAGES, customerTurns } from "@/lib/limits";
 import { DAILY_LIMIT, IP_LIMIT, checkRateLimit } from "@/lib/ratelimit";
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
       : `The demo has reached its limit of ${DAILY_LIMIT} messages for today. It resets at 8 am Singapore time. The Evals tab still works.`;
     return Response.json({ error }, { status: 429 });
   }
-  const versionId = parsed.data.version && isVersionId(parsed.data.version) ? parsed.data.version : "v5";
+  const versionId = parsed.data.version && isVersionId(parsed.data.version) ? parsed.data.version : DEFAULT_VERSION;
   const version = VERSIONS[versionId];
 
   const encoder = new TextEncoder();
@@ -59,7 +59,7 @@ export async function POST(req: Request) {
         const result = await runTurn({
           call: createCaller(),
           version,
-          config: modelConfig(),
+          config: modelConfig(versionId),
           history: parsed.data.history as MessageParam[],
           userText: parsed.data.message,
           session,

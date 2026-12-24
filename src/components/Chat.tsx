@@ -241,7 +241,7 @@ export function Chat(props: {
             Pick a scenario above, or try booking <span className="font-mono text-fg-muted">IA5HB1</span> (Wijaya) or{" "}
             <span className="font-mono text-fg-muted">IA2PX6</span> (Reyes). Policies lists every mock booking.
             <span className="mt-1.5 block">
-              Then switch <span className="font-medium text-fg-muted">v1–v5</span> in the top bar and run it again: same conversation, different safety design.
+              Then switch <span className="font-medium text-fg-muted">v1–v6</span> in the top bar and run it again: same conversation, different safety design.
             </span>
           </p>
         )}

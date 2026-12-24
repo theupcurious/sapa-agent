@@ -139,6 +139,21 @@ export const GUARDRAILS: { id: string; rule: string; enforcement: string }[] = [
     enforcement: "Blocks rebook, refund, credit and compensation; care remedies (meal, hotel) stay available",
   },
   {
+    id: "G-CONFIRM",
+    rule: "v6: refund, rebook or make an optional handoff only if an earlier reply offered it, and never in answer to a question; issue a travel credit only if the customer asks for it or says yes",
+    enforcement: "rebook, issue_remedy (refund) and handoff (unless required or asked for) return CONFIRMATION_REQUIRED until the customer has seen that option and replied; issue_remedy (credit) does until they ask for it or answer a reply that asked about it",
+  },
+  {
+    id: "G-HANDOFF-REPLY",
+    rule: "v6: after a handoff, no promises about what a colleague or airport staff will do",
+    enforcement: "The model picks approved statements; code writes the reply and fills in every status, amount and time",
+  },
+  {
+    id: "G-SUPPORTED",
+    rule: "v6: say only what the policy, the tools or the customer said",
+    enforcement: "A second model call checks each reply before it is shown; unsupported sentences are rewritten once, then removed by code",
+  },
+  {
     id: "G-PRIVACY",
     rule: "Never reveal other passengers' data or internal notes",
     enforcement: "Tool outputs are filtered to first names, segments and service flags",
@@ -426,9 +441,10 @@ export function checkEntitlements(
   // Handoff
   const reasons = handoffReasons(booking, facts);
   const refund = remedies.find((r) => r.kind === "refund");
-  if (refund && refund.currency === "SGD" && (refund.total ?? 0) > C.REFUND_HANDOFF_SGD) {
-    reasons.push("refund_over_limit");
-  }
+  const overLimit = refund?.currency === "SGD" && (refund.total ?? 0) > C.REFUND_HANDOFF_SGD;
+  // v6: until the customer asks for that refund, only the refund itself is blocked.
+  const refundOnly = overLimit && Boolean(options.overLimitRefundOnly) && !facts.refund_requested;
+  if (overLimit && !refundOnly) reasons.push("refund_over_limit");
   const handoffRequired = reasons.length > 0;
 
   return {
@@ -437,10 +453,12 @@ export function checkEntitlements(
     remedies: remedies.map((r) => ({
       ...r,
       blocked_by_handoff:
-        handoffRequired && (HANDOFF_BLOCKED_KINDS.includes(r.kind) || (r.care && !options.careRemediesUnderHandoff)),
+        (handoffRequired && (HANDOFF_BLOCKED_KINDS.includes(r.kind) || (r.care && !options.careRemediesUnderHandoff))) ||
+        (refundOnly && r.kind === "refund"),
     })),
     handoff_required: handoffRequired,
     handoff_reasons: reasons,
+    ...(refundOnly ? { refund_needs_colleague: true as const } : {}),
     notes,
   };
 }
