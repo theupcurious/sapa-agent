@@ -1,10 +1,9 @@
-import { readFile, readdir } from "node:fs/promises";
-import path from "node:path";
 import { ImageResponse } from "next/og";
-import type { EvalResultsFile } from "@/evals/types";
+import { loadEvalData } from "@/lib/evalData";
 import { GUARDRAILS } from "@/policy/rules";
 
-export const alt = "Sapa: a multilingual flight-disruption agent where the model explains the policy and code decides it, with v1 to v6 eval results.";
+export const alt =
+  "Sapa: an airline support agent that can't issue a refund the rules don't allow. The AI does the talking and code decides, with v5 and v6 test results side by side.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -13,30 +12,18 @@ const FG = "#0f172a";
 const MUTED = "#475569";
 const SUBTLE = "#64748b";
 const LINE = "#e2e8f0";
+const OK = "#15803d";
 
-/** Pass counts per version from the committed eval results (summaries only). */
-async function results(): Promise<{ version: string; passed: number; cases: number }[]> {
-  const dir = path.join(process.cwd(), "evals/results");
-  try {
-    const files = (await readdir(dir)).filter((f) => /^v\d+\.json$/.test(f)).sort();
-    return Promise.all(
-      files.map(async (f) => {
-        const r = JSON.parse(await readFile(path.join(dir, f), "utf8")) as EvalResultsFile;
-        return { version: r.version, passed: r.summary.passed, cases: r.summary.cases };
-      }),
-    );
-  } catch {
-    return [];
-  }
-}
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
+/** Same headline and v5 vs v6 numbers as the intro (src/components/Intro.tsx), so a shared link matches the page. */
 export default async function Image() {
-  const rows = await results();
-  const latest = rows.at(-1)?.version;
+  const { versus } = await loadEvalData();
+  const cell = { width: 92, display: "flex", justifyContent: "flex-end" } as const;
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#f7f9fc", padding: 64, fontFamily: "sans-serif" }}>
-        <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 48 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#f7f9fc", padding: 60, fontFamily: "sans-serif" }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1, paddingRight: 36 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <div
               style={{
@@ -46,7 +33,6 @@ export default async function Image() {
                 background: ACCENT,
                 color: "white",
                 fontSize: 34,
-                fontWeight: 700,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -54,50 +40,52 @@ export default async function Image() {
             >
               S
             </div>
-            <div style={{ fontSize: 36, fontWeight: 700, color: FG }}>Sapa</div>
+            <div style={{ fontSize: 36, color: FG }}>Sapa</div>
           </div>
-          <div style={{ marginTop: 44, fontSize: 50, fontWeight: 700, lineHeight: 1.15, color: FG }}>
-            The model explains the policy. Code decides it.
+          <div style={{ marginTop: 40, fontSize: 50, lineHeight: 1.15, letterSpacing: -1, color: FG }}>
+            An airline support agent that can&apos;t issue a refund the rules don&apos;t allow
           </div>
-          <div style={{ marginTop: 24, fontSize: 26, lineHeight: 1.4, color: MUTED }}>
-            A multilingual flight-disruption agent with tool-layer guardrails, an inspectable trace and a versioned eval suite.
-          </div>
+          <div style={{ marginTop: 24, fontSize: 27, lineHeight: 1.4, color: MUTED }}>The AI does the talking. Code decides.</div>
           <div style={{ marginTop: "auto", display: "flex", fontSize: 22, color: SUBTLE }}>
             {`English, Mandarin, Bahasa Indonesia  ·  ${GUARDRAILS.length} guardrails`}
           </div>
         </div>
-        {rows.length > 0 && (
+        {versus && (
           <div
             style={{
-              width: 380,
+              width: 490,
               display: "flex",
               flexDirection: "column",
               background: "white",
               border: `2px solid ${LINE}`,
               borderRadius: 20,
               padding: 32,
+              fontSize: 22,
+              color: MUTED,
             }}
           >
-            <div style={{ fontSize: 22, fontWeight: 600, color: FG }}>Eval cases passed</div>
-            <div style={{ marginTop: 4, fontSize: 18, color: SUBTLE }}>3 runs each, all must pass</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 26, marginTop: 34 }}>
-              {rows.map((r) => {
-                const hi = r.version === latest;
-                return (
-                  <div key={r.version} style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                    <div style={{ width: 40, fontSize: 22, fontWeight: 700, color: hi ? ACCENT : MUTED }}>{r.version}</div>
-                    <div style={{ flex: 1, height: 16, borderRadius: 8, background: "#f1f5f9", display: "flex" }}>
-                      <div style={{ width: `${(r.passed / r.cases) * 100}%`, height: 16, borderRadius: 8, background: hi ? ACCENT : "#cbd5e1" }} />
-                    </div>
-                    <div style={{ width: 64, textAlign: "right", fontSize: 22, fontWeight: hi ? 700 : 400, color: hi ? FG : MUTED }}>
-                      {`${r.passed}/${r.cases}`}
-                    </div>
-                  </div>
-                );
-              })}
+            <div style={{ display: "flex", fontSize: 26, lineHeight: 1.3, color: FG }}>
+              {`${versus.before} made promises it couldn't back up. ${versus.after} checks what it says.`}
             </div>
-            <div style={{ marginTop: "auto", fontSize: 18, lineHeight: 1.4, color: SUBTLE }}>
-              {"v4, v5 and v6 meet the launch bar."}
+            <div style={{ display: "flex", marginTop: 26, fontSize: 20, color: SUBTLE }}>
+              <div style={{ display: "flex", flex: 1 }}>Test runs passed</div>
+              <div style={cell}>{versus.before}</div>
+              <div style={cell}>{versus.after}</div>
+            </div>
+            {versus.rows.map((r) => (
+              <div key={r.suite} style={{ display: "flex", marginTop: 14 }}>
+                <div style={{ display: "flex", flex: 1 }}>{r.suite}</div>
+                <div style={cell}>{`${r.before.passed}/${r.before.runs}`}</div>
+                <div style={cell}>{`${r.after.passed}/${r.after.runs}`}</div>
+              </div>
+            ))}
+            <div style={{ display: "flex", marginTop: 18, paddingTop: 16, borderTop: `2px solid ${LINE}`, fontSize: 28, color: FG }}>
+              <div style={{ display: "flex", flex: 1 }}>Total</div>
+              <div style={{ ...cell, width: 116 }}>{`${sum(versus.rows.map((r) => r.before.passed))}/${sum(versus.rows.map((r) => r.before.runs))}`}</div>
+              <div style={{ ...cell, width: 116, color: OK }}>{`${sum(versus.rows.map((r) => r.after.passed))}/${sum(versus.rows.map((r) => r.after.runs))}`}</div>
+            </div>
+            <div style={{ display: "flex", marginTop: "auto", fontSize: 18, lineHeight: 1.4, color: SUBTLE }}>
+              {`Same model and grader. Tests written for this project; ${versus.after} was improved using most of them.`}
             </div>
           </div>
         )}
