@@ -62,6 +62,9 @@ function ToolRow({ step, call, result, guardrails }: { step: number; call: Call;
   );
 }
 
+/** Scroll target for "Open in trace" under a chat reply. */
+export const traceTurnId = (turn: number) => `trace-turn-${turn}`;
+
 function Turn({ t }: { t: TurnTrace }) {
   const calls = t.events.filter((e): e is Call => e.type === "tool_call");
   const results = new Map(t.events.filter((e): e is Result => e.type === "tool_result").map((e) => [e.id, e]));
@@ -169,7 +172,9 @@ export function TraceView({ turns, session }: { turns: TurnTrace[]; session: Ses
         </Card>
       )}
       {turns.map((t) => (
-        <Turn key={t.turn} t={t} />
+        <div key={t.turn} id={traceTurnId(t.turn)} className="scroll-mt-4">
+          <Turn t={t} />
+        </div>
       ))}
     </div>
   );

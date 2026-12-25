@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import type { AgentVersionId } from "@/agent/types";
 import type { EvalData } from "@/lib/evalData";
 import type { Preset } from "@/lib/presets";
@@ -11,7 +12,7 @@ import { EvalsView } from "./EvalsView";
 import { Intro } from "./Intro";
 import { LaunchView } from "./LaunchView";
 import { PolicyView } from "./PolicyView";
-import { TraceView } from "./TraceView";
+import { traceTurnId, TraceView } from "./TraceView";
 import { useAgent } from "./useAgent";
 import { VERSION_STORY, VersionCard } from "./VersionCard";
 
@@ -149,9 +150,9 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
     setPicked(null);
   };
   // On a phone the Inspector sits below the chat, so opening the tab isn't enough: scroll to the section too.
-  const showComparison = () => {
-    setTab("Evals");
-    requestAnimationFrame(() => document.getElementById(VERSUS_ID)?.scrollIntoView({ block: "start" }));
+  const openAt = (t: Tab, id: string) => {
+    flushSync(() => setTab(t)); // the target exists only once its tab has rendered
+    document.getElementById(id)?.scrollIntoView({ block: "start" });
   };
   const conversations = evals.versus?.rows.reduce((n, r) => n + r.cases, 0) ?? evals.results.at(-1)?.cases.length ?? 0;
   const guardrailCount = agent.turns.flatMap((t) => t.events).filter((e) => e.type === "guardrail").length;
@@ -172,7 +173,7 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
           evals={evals}
           busy={agent.busy}
           onTry={runPreset}
-          onCompare={showComparison}
+          onCompare={() => openAt("Evals", VERSUS_ID)}
           onHide={() => {
             setAboutOpen(false);
             setIntroHidden(true);
@@ -227,7 +228,7 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
             replay={replay}
             onReplay={runReplay}
             onReset={newChat}
-            onShowTrace={() => setTab("Trace")}
+            onShowTrace={(turn) => openAt("Trace", traceTurnId(turn))}
           />
         </div>
       </main>

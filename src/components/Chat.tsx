@@ -49,7 +49,7 @@ type Result = Extract<TraceEvent, { type: "tool_result" }>;
 type Guard = Extract<TraceEvent, { type: "guardrail" }>;
 
 /** Collapsible summary of what the agent did to produce one reply, inline under the bubble. */
-function Reasoning({ turn, onShowTrace }: { turn: TurnTrace; onShowTrace: () => void }) {
+function Reasoning({ turn, onShowTrace }: { turn: TurnTrace; onShowTrace: (turn: number) => void }) {
   const calls = turn.events.filter((e): e is Call => e.type === "tool_call");
   const results = new Map(turn.events.filter((e): e is Result => e.type === "tool_result").map((e) => [e.id, e]));
   const guards = turn.events.filter((e): e is Guard => e.type === "guardrail");
@@ -87,7 +87,7 @@ function Reasoning({ turn, onShowTrace }: { turn: TurnTrace; onShowTrace: () => 
           </li>
         )}
         <li className="pt-1">
-          <button onClick={onShowTrace} className="text-accent hover:underline">
+          <button onClick={() => onShowTrace(turn.turn)} className="text-accent hover:underline">
             Open in trace →
           </button>
         </li>
@@ -100,7 +100,7 @@ function AgentAvatar() {
   return <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent">S</span>;
 }
 
-function Bubble({ m, turn, onShowTrace }: { m: ChatMessage; turn?: TurnTrace; onShowTrace: () => void }) {
+function Bubble({ m, turn, onShowTrace }: { m: ChatMessage; turn?: TurnTrace; onShowTrace: (turn: number) => void }) {
   if (m.role === "system") {
     return <div className="fade-in mx-auto max-w-[92%] rounded-lg bg-bad-soft px-3 py-2 text-[12.5px] text-bad ring-1 ring-inset ring-bad/20">{m.text}</div>;
   }
@@ -150,7 +150,7 @@ export function Chat(props: {
   version: AgentVersionId;
   onSend: (text: string) => void;
   onReset: () => void;
-  onShowTrace: () => void;
+  onShowTrace: (turn: number) => void;
   picked: Preset | null;
   onPreset: (p: Preset) => void;
   replay: Replay | null;
