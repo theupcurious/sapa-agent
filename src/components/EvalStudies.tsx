@@ -5,13 +5,16 @@ import { Card, Pill, SectionTitle } from "./ui";
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
+/** Scroll target for the intro's link to this section. */
+export const VERSUS_ID = "latest-upgrade";
+
 export function VersusSection({ data }: { data: VersusData }) {
   const total = (k: "before" | "after") => ({ passed: sum(data.rows.map((r) => r[k].passed)), runs: sum(data.rows.map((r) => r[k].runs)) });
   const rows = [...data.rows, { suite: "Total", what: "", before: total("before"), after: total("after") }];
   const head = "px-3 py-2 text-[11.5px] font-medium text-fg-subtle";
   const note = "ml-1 text-[11.5px] text-fg-subtle";
   return (
-    <section>
+    <section id={VERSUS_ID} className="scroll-mt-4">
       <SectionTitle hint={`Same model (${data.model}) and same grader (${data.judge}) for both. 3 runs per conversation; the number is runs passed.`}>
         {data.before} vs {data.after}, like for like
       </SectionTitle>

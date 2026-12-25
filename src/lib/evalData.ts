@@ -55,7 +55,7 @@ export interface VersusData {
   after: string;
   model: string;
   judge: string;
-  rows: { suite: string; what: string; before: { passed: number; runs: number }; after: { passed: number; runs: number } }[];
+  rows: { suite: string; what: string; cases: number; before: { passed: number; runs: number }; after: { passed: number; runs: number } }[];
   /** Main suite: median seconds per reply, and the agent's own cost per 1,000 conversations. */
   seconds: { before: number; after: number };
   costPer1000: { before: number; after: number };
@@ -185,7 +185,7 @@ async function loadVersus(root: string): Promise<VersusData | null> {
     after: a.version,
     model: modelName(b.model),
     judge: b.judge_model,
-    rows: pairs.map((p) => ({ suite: p.suite, what: p.what, before: count(p.b!), after: count(p.a!) })),
+    rows: pairs.map((p) => ({ suite: p.suite, what: p.what, cases: p.a!.cases.length, before: count(p.b!), after: count(p.a!) })),
     seconds: { before: seconds(b), after: seconds(a) },
     costPer1000: { before: costPer1000(b), after: costPer1000(a) },
   };

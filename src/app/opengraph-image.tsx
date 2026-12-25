@@ -2,6 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
 import type { EvalResultsFile } from "@/evals/types";
+import { GUARDRAILS } from "@/policy/rules";
 
 export const alt = "Sapa: a multilingual flight-disruption agent where the model explains the policy and code decides it, with v1 to v6 eval results.";
 export const size = { width: 1200, height: 630 };
@@ -62,7 +63,7 @@ export default async function Image() {
             A multilingual flight-disruption agent with tool-layer guardrails, an inspectable trace and a versioned eval suite.
           </div>
           <div style={{ marginTop: "auto", display: "flex", fontSize: 22, color: SUBTLE }}>
-            {"English, Mandarin, Bahasa Indonesia  ·  6 guardrails"}
+            {`English, Mandarin, Bahasa Indonesia  ·  ${GUARDRAILS.length} guardrails`}
           </div>
         </div>
         {rows.length > 0 && (

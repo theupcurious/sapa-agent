@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore } from "react";
 import type { AgentVersionId } from "@/agent/types";
 import type { EvalData } from "@/lib/evalData";
 import type { Preset } from "@/lib/presets";
+import { GUARDRAILS } from "@/policy/rules";
 import { Chat, type Replay } from "./Chat";
+import { VERSUS_ID } from "./EvalStudies";
 import { EvalsView } from "./EvalsView";
 import { Intro } from "./Intro";
 import { LaunchView } from "./LaunchView";
@@ -46,6 +48,7 @@ const VERSIONS = (["v1", "v2", "v3", "v4", "v5", "v6"] as const).map((id) => ({ 
 function AppBar({
   version,
   busy,
+  conversations,
   onVersion,
   repoUrl,
   videoUrl,
@@ -53,6 +56,7 @@ function AppBar({
 }: {
   version: AgentVersionId;
   busy: boolean;
+  conversations: number;
   onVersion: (v: AgentVersionId) => void;
   repoUrl: string;
   videoUrl?: string;
@@ -68,7 +72,7 @@ function AppBar({
       </div>
       <div className="flex items-center gap-3">
         <span className="hidden items-center gap-1.5 text-[12px] text-fg-subtle lg:flex">
-          3 languages <span className="text-line-strong">·</span> 6 guardrails <span className="text-line-strong">·</span> 18 eval cases
+          3 languages <span className="text-line-strong">·</span> {GUARDRAILS.length} guardrails <span className="text-line-strong">·</span> {conversations} test conversations
         </span>
         <div role="radiogroup" aria-label="Agent version" className="flex rounded-lg bg-subtle p-0.5 ring-1 ring-inset ring-line">
           {VERSIONS.map((v) => (
@@ -144,6 +148,12 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
     agent.reset();
     setPicked(null);
   };
+  // On a phone the Inspector sits below the chat, so opening the tab isn't enough: scroll to the section too.
+  const showComparison = () => {
+    setTab("Evals");
+    requestAnimationFrame(() => document.getElementById(VERSUS_ID)?.scrollIntoView({ block: "start" }));
+  };
+  const conversations = evals.versus?.rows.reduce((n, r) => n + r.cases, 0) ?? evals.results.at(-1)?.cases.length ?? 0;
   const guardrailCount = agent.turns.flatMap((t) => t.events).filter((e) => e.type === "guardrail").length;
 
   return (
@@ -151,6 +161,7 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
       <AppBar
         version={agent.version}
         busy={agent.busy}
+        conversations={conversations}
         onVersion={switchVersion}
         repoUrl={repoUrl}
         videoUrl={videoUrl}
@@ -159,10 +170,9 @@ export function Demo({ evals, repoUrl, videoUrl }: { evals: EvalData; repoUrl: s
       {showIntro && (
         <Intro
           evals={evals}
-          version={agent.version}
           busy={agent.busy}
           onTry={runPreset}
-          onEvals={() => setTab("Evals")}
+          onCompare={showComparison}
           onHide={() => {
             setAboutOpen(false);
             setIntroHidden(true);
