@@ -19,27 +19,24 @@ import { VERSION_STORY, VersionCard } from "./VersionCard";
 const TABS = ["Trace", "Policies", "Evals", "Launch"] as const;
 type Tab = (typeof TABS)[number];
 
+// Hiding the intro lasts for this tab only, so returning visitors land on it again.
 const INTRO_KEY = "sapa:intro-hidden";
 const INTRO_EVENT = "sapa:intro";
 const subscribeIntro = (cb: () => void) => {
-  window.addEventListener("storage", cb);
   window.addEventListener(INTRO_EVENT, cb);
-  return () => {
-    window.removeEventListener("storage", cb);
-    window.removeEventListener(INTRO_EVENT, cb);
-  };
+  return () => window.removeEventListener(INTRO_EVENT, cb);
 };
 const readIntroHidden = () => {
   try {
-    return localStorage.getItem(INTRO_KEY) === "1";
+    return sessionStorage.getItem(INTRO_KEY) === "1";
   } catch {
     return false;
   }
 };
 const setIntroHidden = (hidden: boolean) => {
   try {
-    if (hidden) localStorage.setItem(INTRO_KEY, "1");
-    else localStorage.removeItem(INTRO_KEY);
+    if (hidden) sessionStorage.setItem(INTRO_KEY, "1");
+    else sessionStorage.removeItem(INTRO_KEY);
   } catch {}
   window.dispatchEvent(new Event(INTRO_EVENT));
 };
